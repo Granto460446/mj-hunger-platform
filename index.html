@@ -46,7 +46,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 @keyframes cargo{from{translate:0 -4px}to{translate:0 1px}}
 .ticket{position:relative;flex:none;padding:clamp(13px,2.6vh,25px) 6% clamp(12px,2.5vh,25px);background:linear-gradient(110deg,#f4e7c8,#e8d7b4);border-top:5px solid #253734}
 .brief{margin:0 0 13px;font-size:clamp(13px,2.0vh,17px);font-weight:700;line-height:1.65}
-.gesture-pair{display:flex;gap:22px;align-items:center;border-block:1px solid #806f516b;padding:7px 0;color:#38433c;font-size:13px}
+.gesture-pair{display:flex;flex-wrap:wrap;gap:5px 22px;align-items:center;border-block:1px solid #806f516b;padding:7px 0;color:#38433c;font-size:13px}
 .gesture-pair span{display:inline-flex;gap:7px;align-items:center}.gesture-pair b{display:grid;place-items:center;width:24px;height:22px;border:1px solid #626657;border-radius:3px;font:900 18px/1 Arial}
 .cta{background:#ffb63d;color:#25281e;border:2px solid #27312a;border-radius:3px;box-shadow:0 3px 0 #27312a;min-height:46px;width:100%;padding:7px 15px;font-size:20px;font-weight:900}
 .ticket .cta{display:flex;align-items:center;justify-content:space-between;margin-top:15px}.cta b{font-family:Arial,sans-serif;font-size:26px;line-height:1}
@@ -172,9 +172,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     </div>
     <div class="ticket">
       <p class="brief">餐台逐层下降，有人的房间住着两名随机房客。趁他们吃下前踩晕抢菜的人，碰一下掉落的食物，就能把它送回餐台。</p>
-      <div class="gesture-pair"><span><b>↑</b> 上滑起跳</span><span><b>↓</b> 下滑砸楼</span><span class="title-beer">扎啤余额 <strong id="beer-wallet">0</strong></span></div>
+      <div class="gesture-pair" aria-label="滑动操作"><span><b>↔</b> 移动</span><span><b>↑</b> 起跳</span><span><b>↓</b> 砸楼</span><span class="title-beer">扎啤余额 <strong id="beer-wallet">0</strong></span></div>
       <button type="button" class="cta" id="start"><span>开始下楼</span><b aria-hidden="true">↓</b></button>
-      <p class="keyboard-note">电脑可使用 ↑ ↓ 方向键</p>
+      <p class="keyboard-note">电脑可使用方向键或 WASD 操作</p>
     </div>
   </section>
   <section id="run" class="run" aria-label="站台实况" hidden>
@@ -200,7 +200,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <span id="digest-status" hidden><b>消化 ×2</b><span id="digest-clock"></span></span>
     </div>
     <div class="play-field" id="field">
-      <canvas id="world" role="img" aria-label="MJ 自动来回跑。上滑起跳踩晕对手，下滑砸穿楼板。靠近桌上的菜可以进食。碰到对手掉落的菜会自动将它抛回餐台，吃饱时也能回收。"></canvas>
+      <canvas id="world" role="img" aria-label="向左或向右滑动并按住，松手停下。上滑起跳踩晕对手，下滑砸穿楼板。靠近桌上的菜可以进食。碰到对手掉落的菜会自动将它抛回餐台，吃饱时也能回收。"></canvas>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
         <strong id="floor-event-title"></strong>
@@ -591,12 +591,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const duration=2.24, length=494;
     e.progress = clamp((age-1.15)/duration,0,1);
     e.x = e.dir>0 ? -37+length*e.progress : 457-length*e.progress;
-    // Lead the jump by time-to-cross, including MJ bouncing off a wall.
-    // This gives the same cue whether he is running at the ring or away from it.
+    // Project the current manual input, including a player waiting at a wall.
     const gapAhead = seconds => {
-      const x=p.x + p.dir*99*seconds;
-      const reflected=x<26 ? 52-x : x>394 ? 788-x : x;
-      return (reflected-e.x)*e.dir-length/duration*seconds;
+      const x=clamp(p.x + p.moveDir * runtime.PlatformEngine.runSpeed * seconds,26,394);
+      return (x-e.x)*e.dir-length/duration*seconds;
     };
     e.jumpNow = p.phase==='run' && gapAhead(.38)>=0 && gapAhead(.60)<=0;
     const from = (oldX-lastGate)*e.dir, to = (p.x-e.x)*e.dir;
@@ -659,7 +657,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 (() => {
   'use strict';
   const HEIGHT = 150, HOLD = 2.75, TRAVEL = 1.05, STOP = HOLD + TRAVEL;
-  const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, RUN = 99, MAX_HP = 3;
+  const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, RUN = 205, MAX_HP = 3;
   const CHEW_TIME = 1.8, START_PHASE = HOLD + 0.08;
   const runtime = typeof window === 'undefined' ? globalThis : window;
   const FIRST_BUDDY_MIN = 15, FIRST_BUDDY_MAX = 29; // Zero-based world floors.
@@ -853,7 +851,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       route: {elapsed: START_PHASE}, roomSeed,
       events: [], trays: [], guards: [], bolts: [], drops: [], returns: [], smashed: [],
       companionShots: [], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
-      player: {x: 106, y: ground(0), dir: 1, floor: 0, hp: MAX_HP, full: 56,
+      player: {x: 106, y: ground(0), dir: 1, moveDir: 0, swipeDelta: 0, walking: false, walkTime: 0,
+        floor: 0, hp: MAX_HP, full: 56,
         phase: 'run', invul: 0, sated: false, vy: 0, eatDelay: 0, smashDelay: 0,
         headMotion: null, landedAt: null, impactSpeed: 0, digestionUntil: 0}};
     // Start with the first shipment just leaving the player's upper gallery.
@@ -877,6 +876,20 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       if(g.floor===floor && dx<distance && eligible(g)) {closest=g; distance=dx;}
     }
     return closest;
+  }
+
+  function setMove(s, direction) {
+    s.player.moveDir = direction === -1 || direction === 1 ? direction : 0;
+  }
+
+  function cancelMove(s) {
+    s.player.moveDir = 0;
+    s.player.swipeDelta = 0;
+  }
+
+  function swipeStep(s, direction, alreadyMoved = 0) {
+    if (s.over || s.warp || s.player.phase === 'smash' || s.player.headMotion === 'dive') return;
+    if (direction === -1 || direction === 1) s.player.swipeDelta = direction * clamp(22 - alreadyMoved, 0, 22);
   }
 
   function act(s, action) {
@@ -1029,6 +1042,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 
   function movePlayer(s, dt) {
     const p = s.player;
+    const swipe = p.swipeDelta;
+    p.swipeDelta = 0;
+    p.walking = false;
     p.invul = Math.max(0, p.invul - dt);
     p.eatDelay = Math.max(0, p.eatDelay - dt);
     p.smashDelay = Math.max(0, p.smashDelay - dt);
@@ -1044,13 +1060,18 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       if (p.y >= ground(p.floor + 1)) impact(s);
       return;
     }
-    // Freeze aim during a directed head dive and ease forward on rebound, so
-    // a player can collect the prize when their boots return to floor level.
+    // Keep the leading boot on target during a head dive.
     const pace = p.headMotion === 'dive' ? 0 : p.headMotion === 'rebound' ? 0.38 : 1;
     const oldX = p.x;
-    p.x += p.dir * RUN * dt * pace;
-    if (p.x < 26) {p.x = 52 - p.x; p.dir = 1;}
-    if (p.x > 394) {p.x = 788 - p.x; p.dir = -1;}
+    const offset = (swipe || p.moveDir * RUN * dt) * pace;
+    if (offset) {
+      p.dir = Math.sign(offset);
+      p.x = clamp(p.x + offset, 26, 394);
+      if (p.phase === 'run' && p.x !== oldX) {
+        p.walking = true;
+        p.walkTime += Math.abs(p.x - oldX) / 99;
+      }
+    }
     if (p.phase === 'jump') {
       const oldY = p.y;
       p.vy += 800 * dt; p.y += p.vy * dt;
@@ -1700,7 +1721,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   runtime.PlatformEngine =
-    {create, step, act, ground, foodX, arrangeDishes, setViewport, isGuardVisible, sweptContact};
+    {create, step, act, setMove, cancelMove, swipeStep, runSpeed: RUN, ground, foodX, arrangeDishes, setViewport, isGuardVisible, sweptContact};
 })();
 </script>
 <script>/* Hand-drawn residents of the dining shaft. World coordinates use feet at y=0. */
@@ -2822,18 +2843,21 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   function mj(c,x,y,dir,scale,t,pose='run',actor={}){
     c.save();c.translate(x,y);c.scale((dir||1)*scale,scale);
-    const phase=t*runCadence*2*Math.PI,cycle=Math.sin(phase),vy=actor.vy||0;
+    const walkTime=actor.walkTime??t;
+    const phase=walkTime*runCadence*2*Math.PI,cycle=Math.sin(phase),vy=actor.vy||0;
     const air=pose==='jump',slam=pose==='smash'||actor.headMotion==='dive',run=!air&&!slam;
     const falling=air?Math.max(-1,Math.min(1,vy/390)):0;
     const age=run&&Number.isFinite(actor.landedAt)?t-actor.landedAt:Infinity;
     const strength=Math.max(.42,Math.min(1.14,(actor.impactSpeed||400)/660));
     const impact=impactPulse(age)*strength,aftershock=impactPulse(age-.028)*strength;
     const contact=age>=0?Math.max(0,1-age/.16):0;
-    const stride=run?1-contact:0,descending=vy>=0||actor.headMotion==='rebound';
+    const idle=run&&actor.walking===false;
+    const stride=run&&!idle?1-contact:0,descending=vy>=0||actor.headMotion==='rebound';
     const poseName=slam?'smash':pose;
-    mjLeg(c,false,t,poseName,descending,contact,falling);mjLeg(c,true,t,poseName,descending,contact,falling);
+    const planted=idle?1:contact;
+    mjLeg(c,false,walkTime,poseName,descending,planted,falling);mjLeg(c,true,walkTime,poseName,descending,planted,falling);
     const chestY=run?-.6*Math.cos(phase*2)*stride:slam?2.5:falling<0?2.8*falling:-.8*falling;
-    const tilt=slam?.14:air?.06+.11*falling:.105+.049*Math.sin(phase-.35)*stride;
+    const tilt=slam?.14:air?.06+.11*falling:idle?.025:.105+.049*Math.sin(phase-.35)*stride;
     c.save();c.translate(0,-29+chestY+7.4*impact);c.rotate(tilt);c.translate(0,27);
     const cloth={
       sway:run?(-1.1+3.4*Math.sin(phase-1.13)*stride)-1.6*aftershock:slam?-4.2:-2.2-2*Math.abs(falling),
@@ -3433,7 +3457,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 </script>
 <script>(() => {
   'use strict';
-  const people = [{"name":"胖蜘蛛侠","aliases":["MJ","爱慕杰","胖MJ"],"wiki":"MJ与胖蜘蛛侠","lore":"灭建国の漫威剧场的站台短片里，他排在第三层，上面连骨头都吃过了，他只好拿起盘子。另一集把他和小丑分到第二层。","play":"上滑起跳踩人，下滑砸穿楼板。靠近餐台上的菜可以进食。房客被踩晕时会掉下手里的菜，碰到它就会自动抛回餐台。即使 MJ 已经吃饱，或餐台已经下楼，也能救回这份菜。","sources":["BV1XFsM6rEXA","BV1bDsk6vEkk","BV1Cepw6TEiW"]},{"name":"卡魔拉","aliases":[],"wiki":"卡魔拉","lore":"疯狂渊渊的家庭短剧把她写成家里的女儿。第四集里，她和灭霸、浩克同框，听灭霸讲起妈妈当年的故事。","play":"","sources":["BV1henC6hE33"]},{"name":"古一","aliases":["古一老师"],"wiki":"古一","lore":"在鱼与雨6与7的校园短片里，古一老师当场任命奇异博士做临时班长。到了同学互揭秘密的另一集，请家长也是她提出来的。","play":"","sources":["BV1HBWJ6HEmj","BV1yFWx6rEkr"]},{"name":"命运博士","aliases":["Doctor Fate"],"wiki":"命运博士","lore":"雨落枫台丶的校园版把隔壁 DC 班交给他带。火箭拿他家的名字开玩笑，连“命中率”和“命日香”都说出来了，结果被老师本人撞见。","play":"","sources":["BV1PuWE6pEci"]},{"name":"奇异博士","aliases":["奇异大专","奇异中专","博士"],"wiki":"奇异博士","lore":"灭jack 的《饥饿站台21.0》把他和灭霸分到第一层，他双手亮起金色法术圈。灭建国の漫威剧场的另一集让他和美队等在第四层，餐台到时已经空了。校园篇里，古一还让他当过临时班长。","play":"在博士开着传送门的楼层，MJ 的消化速度会翻倍，持续 5 秒。离开这一层后倒计时仍会继续。看见菜被吸起来时，可以跳起截吃，也可以在门合上前砸晕博士，让菜落回本层。有些房间里，博士会在墙边打开一扇贴地移动的金色传送门。等它靠近时上滑跳过。如果被卷进去，MJ 会回到上面几层，餐台仍会继续下降。","sources":["BV16d13zYEcq","BV1bDsk6vEkk","BV1HBWJ6HEmj"]},{"name":"奥创","aliases":[],"wiki":"奥创","lore":"迪亚瓦尔的校园篇让弗瑞把奥创作为新同学迎进门。另一位作者用一句“奥创去哪了？”开场，把战场上少了谁变成了笑点。","play":"","sources":["BV1K2Wr6xEt1","BV1LLWv6pEXT"]},{"name":"小丑","aliases":["67餐厅小丑","胖小丑"],"wiki":"小丑","lore":"在 yupiaa 的 67 餐厅短片里，小丑要求客人吃完桌上的东西。到了灭建国の漫威剧场的站台篇，他也要和胖蜘蛛侠一起等楼上送饭。","play":"小丑会对餐台上的食物下手。看见他举起酱壶，赶紧砸晕他，就能保住原来的菜。慢了一步，他会把那份菜浇成黑巧酱糊糊放回桌上，吃下去只能恢复 4 点饱食。","sources":["https://www.douyin.com/video/7693515558109574002","BV1bDsk6vEkk","https://www.douyin.com/video/7693947689729424746"]},{"name":"小浣熊","aliases":["火箭浣熊","火箭"],"wiki":"小浣熊","lore":"校园版本里，是火箭把灭霸爸爸的名字告诉大家。换到站台，他在第 67 层苦等一餐，落下的盘子却砸中了他。","play":"每局会在第 16 至 30 层之间随机选一层，第一只小浣熊会在那里加入。它有两颗心，连续三发命中能打晕一名房客，背包能替 MJ 保管三份菜。它阵亡后，背包留在原地，MJ 饿了可以回来取用。继续深入至少四层，每进一个新楼层都有 20% 的机会遇到第二只。新伙伴有两颗心和一个空背包，每局最多结伴两只。","sources":["https://www.douyin.com/video/7700167097507335144","BV1XFsM6rEXA","BV1uV19zAE67"]},{"name":"尼克·弗瑞","aliases":["弗瑞","尼克弗瑞","福瑞"],"wiki":"尼克·弗瑞","lore":"在《尼克弗瑞的军用炮弹》里，学生给弗瑞老师送帽子。到了另一位作者的辣条短片，他站在小卖部柜台后，追问灭霸想买辣的还是不辣的。","play":"","sources":["BV1tn4B64E9X","BV18Jxe6mEah"]},{"name":"星爵","aliases":[],"wiki":"星爵","lore":"在超级英雄父亲盘点的评论里，观众从“星”字一路接到游戏名。星穹铁道成了爸爸，星露谷又被接成了弟弟。","play":"","sources":["BV1AGxg6KEAL"]},{"name":"死侍","aliases":[],"wiki":"死侍","lore":"有一集让他以转学生的身份反击取笑自己的同学。上早八idk的九秒小短片给他的差事更简单，站出来卖 67 汽水。","play":"","sources":["BV1HisA6kELA","BV1yCsp6BETq"]},{"name":"洛基","aliases":[],"wiki":"洛基","lore":"小新博主的雪天宿舍篇里，同学们刚看完恐怖片就听到了敲门声。门外是洛基，他来找托尔借个充电宝。","play":"","sources":["BV1ZkxX6yEyP"]},{"name":"灭建国","aliases":["灭霸爸爸"],"wiki":"灭建国","lore":"校园姓名梗里，这是灭霸爸爸的名字。火箭把它讲给全班听，后来的剧情干脆让家长登场，轮到灭建国面对其他复仇者的家长。","play":"","sources":["https://www.douyin.com/video/7700167097507335144","BV1idxs6wEzo"]},{"name":"灭霸","aliases":[],"wiki":"灭霸","lore":"在灭建国の漫威剧场的一集站台短片里，他和浩克坐在第一层先用餐。台子到了下一层，钢铁侠和美队面对的已经是骨头。","play":"灭霸一次最多抓两份菜。看到他举起手套，及时踩晕他就能打断响指。响指一响，餐台和在途补给台上的菜合计减少一半。遇到奇数，餐台多留一份。火箭背包里的存粮安全。","sources":["BV1XFsM6rEXA"]},{"name":"绿巨人","aliases":["浩克","Hulk"],"wiki":"绿巨人","lore":"站台短片把浩克和灭霸同桌安排在最上层，楼下的人得等他们先吃完。疯狂渊渊的另一条连载则把两人写成了家人。","play":"浩克一次最多抓三份菜，一份送到嘴边，另外两份攥在手里。他会接着吃，直到把手里的菜吃完。及时踩晕他，碰到掉下的菜就能送回餐台。大餐被吃过会留下草莓塔或黄金巨蟒，再吃就只剩盘子。","sources":["BV1XFsM6rEXA","BV1henC6hE33"]},{"name":"美国队长","aliases":["美队"],"wiki":"美国队长","lore":"同一个投稿者拍了两种落差。一次美队和钢铁侠在第二层等到骨头，另一次他和奇异博士分到第四层，餐台上已经空了。","play":"","sources":["BV1XFsM6rEXA","BV1bDsk6vEkk"]},{"name":"蚁人","aliases":[],"wiki":"蚁人","lore":"在复联整活短片里，镜头里少个人，一句“蚁人去哪了？”就够让观众去猜他藏在哪儿。幸运橙爱剪辑的站台篇则把蚁人和火鸡面写到了一起。","play":"前作《“霸”道》的主角。他在黄瓜的追赶下跑酷，收集紫薯积攒能量，能量满时可以巨大化。","sources":["BV1mrnu6ZEDd","BV1PH1JzfE8Z","BV1uV19zAE67"]},{"name":"蜘蛛侠","aliases":[],"wiki":"蜘蛛侠","lore":"在只因寄太美哦的校园手机篇里，带手机进学校的是被称作 MJ 的红蓝蜘蛛侠。同学们轮番借他的手机，留给机主自己的时间反而最少。","play":"","sources":["BV1Dvn86WEuB"]},{"name":"蝙蝠侠","aliases":[],"wiki":"蝙蝠侠","lore":"瑄羽猫的《欢迎来到67餐厅》把餐厅梗配进蝙蝠侠审讯小丑的场面。圓石的校园短片里，这位披风角色也有被同学发现闯祸的一天。","play":"","sources":["BV1NY1xz1Ejb","BV1Misp65EGw"]},{"name":"贾维斯","aliases":["JARVIS"],"wiki":"贾维斯","lore":"校园情书篇里，火箭发现了灭霸的秘密，灭霸就去找钢铁侠。接到托尼指令的贾维斯翻出火箭的私密动态，手握秘密的人换了一边。","play":"","sources":["BV1yFWx6rEkr"]},{"name":"超人","aliases":["Superman"],"wiki":"超人","lore":"在 LLaurel_ 的校园外传中，超人查寝，连垃圾桶里有垃圾都要扣分。灭霸随后查到了他的父亲名字“超人强”，当场拿来回敬。","play":"","sources":["BV1ynWP6mEY1"]},{"name":"金刚狼","aliases":["Wolverine"],"wiki":"金刚狼","lore":"“小浣熊把灭霸爸爸的名字告诉了大家”引出了观众自己的家长名单，金刚狼也被接进了这串名字。现有记录来自评论接龙。","play":"","sources":["https://www.douyin.com/video/7700167097507335144"]},{"name":"钢铁侠","aliases":["托尼"],"wiki":"钢铁侠","lore":"站台版的托尼有过只分到骨头的一餐。校园情书篇里，他又成了灭霸的帮手，喊来贾维斯反查火箭的动态。","play":"钢铁侠守在房间一角，掌心亮起后向另一端连续发射能量弹。看准弹道跳过去，或下砸撤到下一层。踩晕他可以暂时停火。","sources":["BV1XFsM6rEXA","BV1yFWx6rEkr"]},{"name":"雷神","aliases":["托尔"],"wiki":"雷神","lore":"在走读生采购篇里，雷神每天能进出校门。住校同学凑钱托他买东西，大家再到校门口交接，宿舍里才有了这批补给。","play":"看清箱内的物品，跑到空投下方起跳接住。67 便当和草莓塔能充饥，护盾能挡一次攻击。双倍扎啤药水让接下来 12 秒内获得的扎啤翻倍。滚木辣条可以在生命或饱食度耗尽时自动救命一次，并提供 3 秒无敌。时间宝石会定住本层房客和他们发出的能量弹 5 秒。在空房里接到宝石，可以带到下一间有住客的房间再发动。","sources":["https://www.douyin.com/video/7703034115071185898"]},{"name":"黑寡妇","aliases":[],"wiki":"黑寡妇","lore":"在西伯利亚冬泳怪鸽的家长会短片里，她以优秀学生代表的身份发言。另一位作者的情书篇里，写给她的一封信成了火箭撞见的秘密。","play":"","sources":["BV1RsWj6YEFk","BV1yFWx6rEkr"]},{"name":"贵宾犬","aliases":[],"wiki":"","lore":"在胖蜘蛛侠和贵宾犬的日常短片里，这条狗有时是 MJ 追着教训的对象。也有投稿让他们暂时联手，一起对付老师。","play":"前作《“霸”道》里，胖 MJ 从左向右追着贵宾犬横穿跑道，向左滑可以避开。","sources":["BV18sHC6hECG","BV1gXpu6MEJ2","BV1uV19zAE67"]},{"name":"安全帽鸭","aliases":["鸭子"],"wiki":"","lore":"博麗妖夢的跑酷版用安全帽和横穿方向区分两场追逐。鸭子戴着帽子，从贵宾犬相反的一边跑出来。","play":"前作《“霸”道》里，MJ 从右向左追鸭，向右滑可躲开。撞上会清空能量槽，已经收集的紫薯保留。","sources":["BV1uV19zAE67"]},{"name":"讲解石","aliases":["石头人"],"wiki":"","lore":"博麗妖夢的 67 餐厅里，小丑开餐时会点出讲解石和汪警卫的名字。门内现身的讲解石是一位石头人。","play":"前作《“霸”道》里，点餐超时或生命耗尽会触发餐厅失败演出，讲解石与汪警卫一起扑向蚁人。","sources":["BV1uV19zAE67"]},{"name":"汪警卫","aliases":["警犬"],"wiki":"","lore":"在博麗妖夢的餐厅版本中，这是一条穿警官制服的小狗。它和讲解石一起守着小丑的用餐规矩。","play":"前作《“霸”道》里，点餐失败后汪警卫会出场。镜头随即切到餐厅外，牛奶和香肠从门缝流出来。","sources":["BV1uV19zAE67"]}];
+  const people = [{"name":"胖蜘蛛侠","aliases":["MJ","爱慕杰","胖MJ"],"wiki":"MJ与胖蜘蛛侠","lore":"灭建国の漫威剧场的站台短片里，他排在第三层，上面连骨头都吃过了，他只好拿起盘子。另一集把他和小丑分到第二层。","play":"左右滑动后按住，MJ 会朝滑动方向移动，松手停下。上滑起跳踩晕房客，下滑砸穿楼板。靠近餐台上的菜可以进食。房客被踩晕时会掉下手里的菜，碰到它就会自动抛回餐台。即使 MJ 已经吃饱，或餐台已经下楼，也能救回这份菜。","sources":["BV1XFsM6rEXA","BV1bDsk6vEkk","BV1Cepw6TEiW"]},{"name":"卡魔拉","aliases":[],"wiki":"卡魔拉","lore":"疯狂渊渊的家庭短剧把她写成家里的女儿。第四集里，她和灭霸、浩克同框，听灭霸讲起妈妈当年的故事。","play":"","sources":["BV1henC6hE33"]},{"name":"古一","aliases":["古一老师"],"wiki":"古一","lore":"在鱼与雨6与7的校园短片里，古一老师当场任命奇异博士做临时班长。到了同学互揭秘密的另一集，请家长也是她提出来的。","play":"","sources":["BV1HBWJ6HEmj","BV1yFWx6rEkr"]},{"name":"命运博士","aliases":["Doctor Fate"],"wiki":"命运博士","lore":"雨落枫台丶的校园版把隔壁 DC 班交给他带。火箭拿他家的名字开玩笑，连“命中率”和“命日香”都说出来了，结果被老师本人撞见。","play":"","sources":["BV1PuWE6pEci"]},{"name":"奇异博士","aliases":["奇异大专","奇异中专","博士"],"wiki":"奇异博士","lore":"灭jack 的《饥饿站台21.0》把他和灭霸分到第一层，他双手亮起金色法术圈。灭建国の漫威剧场的另一集让他和美队等在第四层，餐台到时已经空了。校园篇里，古一还让他当过临时班长。","play":"在博士开着传送门的楼层，MJ 的消化速度会翻倍，持续 5 秒。离开这一层后倒计时仍会继续。看见菜被吸起来时，可以跳起截吃，也可以在门合上前砸晕博士，让菜落回本层。有些房间里，博士会在墙边打开一扇贴地移动的金色传送门。等它靠近时上滑跳过。如果被卷进去，MJ 会回到上面几层，餐台仍会继续下降。","sources":["BV16d13zYEcq","BV1bDsk6vEkk","BV1HBWJ6HEmj"]},{"name":"奥创","aliases":[],"wiki":"奥创","lore":"迪亚瓦尔的校园篇让弗瑞把奥创作为新同学迎进门。另一位作者用一句“奥创去哪了？”开场，把战场上少了谁变成了笑点。","play":"","sources":["BV1K2Wr6xEt1","BV1LLWv6pEXT"]},{"name":"小丑","aliases":["67餐厅小丑","胖小丑"],"wiki":"小丑","lore":"在 yupiaa 的 67 餐厅短片里，小丑要求客人吃完桌上的东西。到了灭建国の漫威剧场的站台篇，他也要和胖蜘蛛侠一起等楼上送饭。","play":"小丑会对餐台上的食物下手。看见他举起酱壶，赶紧砸晕他，就能保住原来的菜。慢了一步，他会把那份菜浇成黑巧酱糊糊放回桌上，吃下去只能恢复 4 点饱食。","sources":["https://www.douyin.com/video/7693515558109574002","BV1bDsk6vEkk","https://www.douyin.com/video/7693947689729424746"]},{"name":"小浣熊","aliases":["火箭浣熊","火箭"],"wiki":"小浣熊","lore":"校园版本里，是火箭把灭霸爸爸的名字告诉大家。换到站台，他在第 67 层苦等一餐，落下的盘子却砸中了他。","play":"每局会在第 16 至 30 层之间随机选一层，第一只小浣熊会在那里加入。它有两颗心，连续三发命中能打晕一名房客，背包能替 MJ 保管三份菜。它阵亡后，背包留在原地，MJ 饿了可以回来取用。继续深入至少四层，每进一个新楼层都有 20% 的机会遇到第二只。新伙伴有两颗心和一个空背包，每局最多结伴两只。","sources":["https://www.douyin.com/video/7700167097507335144","BV1XFsM6rEXA","BV1uV19zAE67"]},{"name":"尼克·弗瑞","aliases":["弗瑞","尼克弗瑞","福瑞"],"wiki":"尼克·弗瑞","lore":"在《尼克弗瑞的军用炮弹》里，学生给弗瑞老师送帽子。到了另一位作者的辣条短片，他站在小卖部柜台后，追问灭霸想买辣的还是不辣的。","play":"","sources":["BV1tn4B64E9X","BV18Jxe6mEah"]},{"name":"星爵","aliases":[],"wiki":"星爵","lore":"在超级英雄父亲盘点的评论里，观众从“星”字一路接到游戏名。星穹铁道成了爸爸，星露谷又被接成了弟弟。","play":"","sources":["BV1AGxg6KEAL"]},{"name":"死侍","aliases":[],"wiki":"死侍","lore":"有一集让他以转学生的身份反击取笑自己的同学。上早八idk的九秒小短片给他的差事更简单，站出来卖 67 汽水。","play":"","sources":["BV1HisA6kELA","BV1yCsp6BETq"]},{"name":"洛基","aliases":[],"wiki":"洛基","lore":"小新博主的雪天宿舍篇里，同学们刚看完恐怖片就听到了敲门声。门外是洛基，他来找托尔借个充电宝。","play":"","sources":["BV1ZkxX6yEyP"]},{"name":"灭建国","aliases":["灭霸爸爸"],"wiki":"灭建国","lore":"校园姓名梗里，这是灭霸爸爸的名字。火箭把它讲给全班听，后来的剧情干脆让家长登场，轮到灭建国面对其他复仇者的家长。","play":"","sources":["https://www.douyin.com/video/7700167097507335144","BV1idxs6wEzo"]},{"name":"灭霸","aliases":[],"wiki":"灭霸","lore":"在灭建国の漫威剧场的一集站台短片里，他和浩克坐在第一层先用餐。台子到了下一层，钢铁侠和美队面对的已经是骨头。","play":"灭霸一次最多抓两份菜。看到他举起手套，及时踩晕他就能打断响指。响指一响，餐台和在途补给台上的菜合计减少一半。遇到奇数，餐台多留一份。火箭背包里的存粮安全。","sources":["BV1XFsM6rEXA"]},{"name":"绿巨人","aliases":["浩克","Hulk"],"wiki":"绿巨人","lore":"站台短片把浩克和灭霸同桌安排在最上层，楼下的人得等他们先吃完。疯狂渊渊的另一条连载则把两人写成了家人。","play":"浩克一次最多抓三份菜，一份送到嘴边，另外两份攥在手里。他会接着吃，直到把手里的菜吃完。及时踩晕他，碰到掉下的菜就能送回餐台。大餐被吃过会留下草莓塔或黄金巨蟒，再吃就只剩盘子。","sources":["BV1XFsM6rEXA","BV1henC6hE33"]},{"name":"美国队长","aliases":["美队"],"wiki":"美国队长","lore":"同一个投稿者拍了两种落差。一次美队和钢铁侠在第二层等到骨头，另一次他和奇异博士分到第四层，餐台上已经空了。","play":"","sources":["BV1XFsM6rEXA","BV1bDsk6vEkk"]},{"name":"蚁人","aliases":[],"wiki":"蚁人","lore":"在复联整活短片里，镜头里少个人，一句“蚁人去哪了？”就够让观众去猜他藏在哪儿。幸运橙爱剪辑的站台篇则把蚁人和火鸡面写到了一起。","play":"前作《“霸”道》的主角。他在黄瓜的追赶下跑酷，收集紫薯积攒能量，能量满时可以巨大化。","sources":["BV1mrnu6ZEDd","BV1PH1JzfE8Z","BV1uV19zAE67"]},{"name":"蜘蛛侠","aliases":[],"wiki":"蜘蛛侠","lore":"在只因寄太美哦的校园手机篇里，带手机进学校的是被称作 MJ 的红蓝蜘蛛侠。同学们轮番借他的手机，留给机主自己的时间反而最少。","play":"","sources":["BV1Dvn86WEuB"]},{"name":"蝙蝠侠","aliases":[],"wiki":"蝙蝠侠","lore":"瑄羽猫的《欢迎来到67餐厅》把餐厅梗配进蝙蝠侠审讯小丑的场面。圓石的校园短片里，这位披风角色也有被同学发现闯祸的一天。","play":"","sources":["BV1NY1xz1Ejb","BV1Misp65EGw"]},{"name":"贾维斯","aliases":["JARVIS"],"wiki":"贾维斯","lore":"校园情书篇里，火箭发现了灭霸的秘密，灭霸就去找钢铁侠。接到托尼指令的贾维斯翻出火箭的私密动态，手握秘密的人换了一边。","play":"","sources":["BV1yFWx6rEkr"]},{"name":"超人","aliases":["Superman"],"wiki":"超人","lore":"在 LLaurel_ 的校园外传中，超人查寝，连垃圾桶里有垃圾都要扣分。灭霸随后查到了他的父亲名字“超人强”，当场拿来回敬。","play":"","sources":["BV1ynWP6mEY1"]},{"name":"金刚狼","aliases":["Wolverine"],"wiki":"金刚狼","lore":"“小浣熊把灭霸爸爸的名字告诉了大家”引出了观众自己的家长名单，金刚狼也被接进了这串名字。现有记录来自评论接龙。","play":"","sources":["https://www.douyin.com/video/7700167097507335144"]},{"name":"钢铁侠","aliases":["托尼"],"wiki":"钢铁侠","lore":"站台版的托尼有过只分到骨头的一餐。校园情书篇里，他又成了灭霸的帮手，喊来贾维斯反查火箭的动态。","play":"钢铁侠守在房间一角，掌心亮起后向另一端连续发射能量弹。看准弹道跳过去，或下砸撤到下一层。踩晕他可以暂时停火。","sources":["BV1XFsM6rEXA","BV1yFWx6rEkr"]},{"name":"雷神","aliases":["托尔"],"wiki":"雷神","lore":"在走读生采购篇里，雷神每天能进出校门。住校同学凑钱托他买东西，大家再到校门口交接，宿舍里才有了这批补给。","play":"看清箱内的物品，跑到空投下方起跳接住。67 便当和草莓塔能充饥，护盾能挡一次攻击。双倍扎啤药水让接下来 12 秒内获得的扎啤翻倍。滚木辣条可以在生命或饱食度耗尽时自动救命一次，并提供 3 秒无敌。时间宝石会定住本层房客和他们发出的能量弹 5 秒。在空房里接到宝石，可以带到下一间有住客的房间再发动。","sources":["https://www.douyin.com/video/7703034115071185898"]},{"name":"黑寡妇","aliases":[],"wiki":"黑寡妇","lore":"在西伯利亚冬泳怪鸽的家长会短片里，她以优秀学生代表的身份发言。另一位作者的情书篇里，写给她的一封信成了火箭撞见的秘密。","play":"","sources":["BV1RsWj6YEFk","BV1yFWx6rEkr"]},{"name":"贵宾犬","aliases":[],"wiki":"","lore":"在胖蜘蛛侠和贵宾犬的日常短片里，这条狗有时是 MJ 追着教训的对象。也有投稿让他们暂时联手，一起对付老师。","play":"前作《“霸”道》里，胖 MJ 从左向右追着贵宾犬横穿跑道，向左滑可以避开。","sources":["BV18sHC6hECG","BV1gXpu6MEJ2","BV1uV19zAE67"]},{"name":"安全帽鸭","aliases":["鸭子"],"wiki":"","lore":"博麗妖夢的跑酷版用安全帽和横穿方向区分两场追逐。鸭子戴着帽子，从贵宾犬相反的一边跑出来。","play":"前作《“霸”道》里，MJ 从右向左追鸭，向右滑可躲开。撞上会清空能量槽，已经收集的紫薯保留。","sources":["BV1uV19zAE67"]},{"name":"讲解石","aliases":["石头人"],"wiki":"","lore":"博麗妖夢的 67 餐厅里，小丑开餐时会点出讲解石和汪警卫的名字。门内现身的讲解石是一位石头人。","play":"前作《“霸”道》里，点餐超时或生命耗尽会触发餐厅失败演出，讲解石与汪警卫一起扑向蚁人。","sources":["BV1uV19zAE67"]},{"name":"汪警卫","aliases":["警犬"],"wiki":"","lore":"在博麗妖夢的餐厅版本中，这是一条穿警官制服的小狗。它和讲解石一起守着小丑的用餐规矩。","play":"前作《“霸”道》里，点餐失败后汪警卫会出场。镜头随即切到餐厅外，牛奶和香肠从门缝流出来。","sources":["BV1uV19zAE67"]}];
   const films = [["BV1XFsM6rEXA","这次灭霸和绿巨人被安排在第一层，67层的火箭浣熊可惨了","灭建国の漫威剧场","饥饿站台",""],["BV1bDsk6vEkk","这次居然又把灭霸安排在了第一层，这下mj惨了","灭建国の漫威剧场","饥饿站台",""],["BV16d13zYEcq","饥饿站台21.0","灭jack","饥饿站台",""],["BV1pdsB61EZv","饥饿站台","灭jack","饥饿站台",""],["BV1HdsB61Emv","饥饿站台又来了","灭jack","饥饿站台",""],["BV1PH1JzfE8Z","饥饿站台火鸡面（这下蚁人可惨了）","幸运橙爱剪辑","饥饿站台",""],["BV1idxs6wEzo","灭霸爸爸灭建国被复仇者的家长围住了，这下玩大了！","快乐阿托","人物出处",""],["BV1mrnu6ZEDd","MJ大份宇宙复仇者集结，这下灭霸可惨了","凌段HX","人物出处",""],["BV1QFnV6GE1M","MJ宇宙：小小的我","好想听李嗦飞霸焚拳","人物出处",""],["BV1henC6hE33","【MJ】灭霸和绿巨人CP！（4）","疯狂渊渊","人物出处",""],["BV1HBWJ6HEmj","连古一老师也破绷了","鱼与雨6与7","人物出处",""],["BV1PuWE6pEci","【mj】扎啤浣熊嘲笑dc班班主任被发现了，这下浣熊可惨了","雨落枫台丶","人物出处",""],["BV1K2Wr6xEt1","傻逼奥创来到MJ校园","迪亚瓦尔Diaval","人物出处",""],["BV1LLWv6pEXT","奥创去哪了？","喜欢Ga奶酪","人物出处",""],["BV1tn4B64E9X","第3集 尼克弗瑞的军用炮弹","这都不多说","人物出处",""],["BV18Jxe6mEah","灭霸买辣条被福瑞嘲笑QAQ","啾啾海边的曼彻斯特","人物出处"," MJ日常 灭霸 mj"],["BV1AGxg6KEAL","一口气带你认识所有超级英雄的父亲","咸鱼店长ovo","人物出处",""],["BV1yCsp6BETq","死侍卖汽水","上早八idk","人物出处",""],["BV1HisA6kELA","[mj宇宙]新同学死侍，结果被钢铁侠灭霸火箭浣熊嘲笑，死侍整治三人","热爱少年骇客的大娃","人物出处",""],["BV1ZkxX6yEyP","“恐怖片”","小新博主","人物出处",""],["BV1yFWx6rEkr","灭霸写给黑寡妇的情书被小浣熊发现了，这下灭霸可惨了......","又无聊了吗","人物出处",""],["BV1Misp65EGw","蝙蝠侠欺负同学被发现了，这下他可惨了","圓石","人物出处",""],["BV1ynWP6mEY1","mj宇宙外传之超人篇","LLaurel_","人物出处",""],["BV1uV19zAE67","“霸道”跑酷小游戏！MJ宇宙最“扎啤”的游戏！【B站AI创造公开赛】","博麗妖夢","人物出处",""],["BV1NxySzyEBc","如果钢铁侠把全宇宙的超能力都做成了付费功能……【AI整活放映厅】","头条号1960765322160","人物出处",""],["BV18bnN6nEZx","【mj宇宙发展史】从火遍全网到被打压封杀，这一个月里都经历了什么？","只因寄太美哦","人物出处",""],["BV1NY1xz1Ejb","⚡欢迎来到67餐厅⚡","瑄羽猫","人物出处",""],["BV1RsWj6YEFk","扎啤老师居然敢在mj宇宙召开家长会，这下玩大了","西伯利亚冬泳怪鸽","人物出处",""],["BV1Cepw6TEiW","胖嘟嘟的蜘蛛侠","高洁优雅的牛","67餐厅","蜘蛛侠"],["BV1Xzp56HEg1","制裁乐子贵宾犬合集","火枪手杰瑞","67餐厅","mj"],["BV1frng62EWY","擎天柱吐槽路边石墩子","奶吉的龙霸","67餐厅","mj 蜘蛛侠"],["BV1zen76vEvC","[mj系列]灭霸在里面开了67餐厅","颤栗冯云_NJT","67餐厅","mj"],["BV11opt67E2F","mj胖子蜘蛛侠与贵宾犬","奶蛙帮","67餐厅","mj 蜘蛛侠"],["BV1qWHS6xE1P","司凤餐厅","gdcjv","67餐厅","mj 蜘蛛侠"],["BV1UCJt6LEq7","废物MJ","雪若咲","67餐厅","mj 蜘蛛侠"],["BV1dspy6VEBQ","小丑被配了","wanhao_mj","67餐厅","mj 蜘蛛侠"],["BV1GQpp6jEqd","蜘蛛侠的盒饭吃了不烧心","KKAASH","67餐厅","蜘蛛侠"],["BV1A9xY6iEdu","【建议收藏】阿卡姆疯人院收容失效了，蝙蝠侠这下惨了","迷你世界通哥大蛇","67餐厅","mj 蜘蛛侠"],["BV1yDp26PExk","你必须吃完这些否则王金伟会陪你","吃始去吧","67餐厅","mj 67餐厅 蜘蛛侠"],["BV16Rp96yEvL","mj卖烧心盒饭，怒踹贵宾犬","k磁铁复苏x","67餐厅","mj"],["BV1VwpD6WE5T","快来买我家67盒饭","mmmaaarrriiiooo","67餐厅","mj 蜘蛛侠"],["BV18sHC6hECG","贵宾犬被mj教训","旧世界漫游者","67餐厅","蜘蛛侠"],["BV18VpR6aEpq","这里是67餐厅，不吃完汪槿薇会配你","KKAASH","67餐厅","蜘蛛侠"],["BV1uJpp6ME9v","刚开业的78餐厅","红磷Z","67餐厅","mj 蜘蛛侠"],["BV1Rzp86qEQC","蜘蛛侠卖饮料","wvvw1999-接战雷代肝","67餐厅","mj"],["BV1Szna6tEEo","MJ 67盒饭","孑然梦欣","67餐厅","mj"],["BV1Ndpj6JEJF","大手子蜘蛛侠制裁贵宾犬和玉米","KKAASH","67餐厅","蜘蛛侠"],["BV1WexF6gEAh","这里是压缩餐厅。","全能达人亚索","67餐厅","mj 蜘蛛侠"],["BV1RBnm65EsU","贾维斯我拉裤兜了","PfG小冷","67餐厅","钢铁侠"],["BV1oJpg6UEKy","滚木盒饭 67 盒饭","lloif","67餐厅","mj"],["BV1uipY6TEvd","MJ之67餐厅","咖喱给给猴","67餐厅","mj 蜘蛛侠"],["BV1ERnz6hEeg","贵宾犬 离开我心会很痛心会很痛","文火烤果肉","67餐厅",""],["BV13kpz64Ef7","爱慕杰正义拷打贵宾犬","阿秘又糯丝","67餐厅","mj 蜘蛛侠"],["BV1X6pj6bEF6","67餐厅 mjmjmj","养乐多_RLL","67餐厅","mj 67餐厅 蜘蛛侠"],["BV17nnr6YELu","【mj宇宙】mj制裁贵宾犬","拾沫form","67餐厅","mj"],["BV1Y6H96cEdJ","18码小丑卖烧心盒饭","暗区静步佬","67餐厅","67餐厅 蜘蛛侠"],["BV19UH56HEiM","(微恐胆小勿入) 贵宾犬","自在极意之豪","67餐厅",""],["BV1HCp76jEzq","67盒饭","鹧鸪天-12","67餐厅","67餐厅"],["BV15Spp6mEcd","贵宾犬这下可惨了","KKAASH","67餐厅","蜘蛛侠"],["BV1E9p76zET6","mj变胖的过程","布急蛋","67餐厅","mj 蜘蛛侠"],["BV1BTxw6iEGp","贵宾犬偷吃彩色红烧肉会发生什么？！","旧世界漫游者","67餐厅",""],["BV1j1p36DELp","哇，大家快来看这个蜘蛛侠，他长得好胖呀，奇怪的、奇异搞笑的表演","在虑无中永存","67餐厅","蜘蛛侠"],["BV1XxJd6hEct","2d版67餐厅","_橘前辈_","67餐厅","mj 67餐厅 蜘蛛侠"],["BV1gXpu6MEJ2","早期良子蜘蛛侠和贵宾犬联合起来抵抗老师珍贵录像","火柴入牢特","67餐厅","蜘蛛侠"],["BV1iugA6FEXe","肥胖蜘蛛侠","咕咕嘎嘎和doro的一天","67餐厅","蜘蛛侠"],["BV15s411T7CF","玩花样，小伙子把自己化成贵宾犬！女朋友都没有认出来","萌小狮n","67餐厅",""],["BV1FXnT6CE5Q","67餐厅第一季","凱伊酱","67餐厅","mj 67餐厅"],["BV11onP6GEPB","补档mj道观被师傅制裁","进击的莫斯科","67餐厅","mj 蜘蛛侠"],["BV15VnW65ESU","MJ卖盒饭","一打通宵不会","67餐厅","mj 67餐厅"],["BV1etp96AEwD","18码的mj请贵宾犬吃红肠","OYmTO","67餐厅","mj 蜘蛛侠"],["BV1HZHS6AEMe","蜘蛛侠mj卖不烧心盒饭","kdkldkdjdj","67餐厅","蜘蛛侠"],["BV1Jsxv6PEzk","不烧心の盒饭","巴普罗维奇","67餐厅","mj 蜘蛛侠"],["BV14Sno6ZEYL","爱慕杰卖盒饭","gjtuhu","67餐厅","mj 蜘蛛侠"],["BV1Dqna6fE7y","mj正义制裁贵宾犬","文火烤果肉","67餐厅","mj 蜘蛛侠"],["BV1BTpL6AEMp","67餐厅蜘蛛侠小丑随心配","Modelの白桦余烬","67餐厅","67餐厅 蜘蛛侠"],["BV1ppYq6ZEJY","mj","扭曲五花肉","67餐厅","mj 蜘蛛侠"],["BV1nAn26JEKV","六十七餐厅","此子非常神人","67餐厅","mj 蜘蛛侠"],["BV1b4pL6JEo9","蜘蛛侠吃不完67餐厅的食物，这下他可要惨了","低人二等","67餐厅","67餐厅 蜘蛛侠"],["BV1PSHK6SEeE","67盒饭前传和67餐厅的毁灭！！！！","巴普罗维奇","67餐厅","灭霸 mj 67餐厅"],["BV1gvJ26eEPZ","mjTV之67蜘蛛侠的复仇","苦小帝","67餐厅","mj 蜘蛛侠"],["BV14Ln46zEFW","67餐厅：起源（3）","-王车易位","67餐厅","mj 蜘蛛侠"],["BV1cAp76yE1N","吃了十八码的盒饭快来买啊MJMJMJMJMJMJMJMJMJMJMJ","ノ星_","67餐厅","mj"],["BV1V9JB6JEvg","饿了就吃六七盒饭","游龙寡妇村_漂唱浪客","67餐厅","蜘蛛侠"],["BV1pVHK65EG7","疯狂的汪精卫98，67餐厅","豆包嘴牛付","67餐厅","蚁人 mj 绿巨人 67餐厅 蜘蛛侠"],["BV1jjpb6eEeH","蜘蛛侠练功","是睡衣呀-","67餐厅","蜘蛛侠"],["BV14Q4y1o7PH","杰克•布莱克版胖蜘蛛侠，又胖又灵活！","z吱zzzz","67餐厅","蜘蛛侠"],["BV11mpG6MEg1","蜘蛛侠大战小丑","白日梦想家zy-","67餐厅","蜘蛛侠"],["BV1yLnV6wEiP","威震天送擎天柱去六了67餐厅","k磁铁复苏x","67餐厅","mj 蜘蛛侠"],["BV19pJd6YExS","爱慕杰贪吃67餐厅，这下可惨了","鲶鱼念鱼黏","67餐厅","蚁人 mj 蜘蛛侠"],["BV1oeHg6LEsV","MJ吃67盒饭","面面包-","67餐厅","mj"],["BV1jKnH63EUC","mj卖盒饭","媒婆的确","67餐厅","蜘蛛侠"],["BV1ALxv6gEyA","浣熊和贵宾犬说错台词被mj惩罚","尼玛大大队长","67餐厅","蜘蛛侠"],["BV1pQpd6sEpn","扎啤胖蜘蛛侠","游龙寡妇村_漂唱浪客","67餐厅","蜘蛛侠"],["BV16wp46KEhG","肥胖蜘蛛侠卖不烧心盒饭了。","坤仔果园","67餐厅","蜘蛛侠"],["BV1qEJv61ExB","mj卖的不烧心盒饭","Jon_nkg28556","67餐厅","mj 67餐厅"],["BV1vjn56nEif","肥胖mj","78小辰_","67餐厅","mj"],["BV1gkJD6LErd","美味盒饭，只要78元","关子卢","67餐厅","67餐厅 蜘蛛侠"],["BV1qspc6sE2T","蜘蛛侠卖盒饭","小浩仔呀","67餐厅","蜘蛛侠"],["BV1Wang69Ebd","mj盒饭","天煌孙校穿","67餐厅","mj"],["BV1D9J16aEyx","MJ工地卖盒饭","无与伦比Jay1527","67餐厅","mj"],["BV1fknG69ED2","刘石齐餐厅","门将介石","67餐厅","67餐厅 蜘蛛侠"],["BV1a6HQ6pENg","胖蜘蛛侠变毒液蜘蛛侠找小丑报仇","昵称没有文字","67餐厅","蜘蛛侠"],["BV1ubsX6hE85","67餐厅蜘蛛侠大战小丑","我豪到你了","67餐厅","蜘蛛侠"],["BV1bnJi6PE68","小丑大战mj顺便把他配了","marescalcus","67餐厅","mj"],["BV1pqnc6bEiy","胖蜘蛛侠","BMW车手","67餐厅","mj 蜘蛛侠"],["BV1eLnv6rEBA","盒饭降价了","我要吃小黄鱼","67餐厅","mj"],["BV1o8xv6fELH","重转风云之六七盒饭","賜sir","67餐厅","灭霸 蜘蛛侠"],["BV134Jk6WEVY","小丑卖盒饭","战乙是rxz","67餐厅","67餐厅"],["BV1icH56sERe","【肥胖蜘蛛侠67】新作上线，快来看看！","肥胖蜘蛛侠67","67餐厅","67餐厅 蜘蛛侠"],["BV1fQnU6WEqB","蜘蛛侠太饿了","不加香菜的水","67餐厅","67餐厅 蜘蛛侠"],["BV1eJpb6aEEK","小丑配蜘蛛侠！","CCM哈哈哈","67餐厅","mj 蜘蛛侠"],["BV1q9sX6VEM3","胖蜘蛛侠练武术，悟出人生大道理","bili_67342912742","67餐厅","蜘蛛侠"],["BV1uDn461EyH","肥胖蜘蛛侠","肥胖蜘蛛侠67","67餐厅","蜘蛛侠"],["BV1gAH964Eu9","mjmjmj蜘蛛侠VS胖小丑","258烧仙草","67餐厅","蜘蛛侠"],["BV1php36cEEa","MJ蜘蛛侠大战小丑","阿菜真的菜k","67餐厅","mj 蜘蛛侠"],["BV13hx76KEkU","蜘蛛侠的盒饭吃着不烧心","jane极速","67餐厅","mj"],["BV1FPJQ6cEFz","蜘蛛侠卖盒饭。","鲤纸潮小毫","67餐厅","67餐厅 蜘蛛侠"],["BV1nonu6mEGq","这下蜘蛛侠可惨了","看的人是男娘","67餐厅","蜘蛛侠"],["BV1E8nf6JEmv","灭建国赢了","平淡的猴哥","MJ日常","灭霸 灭建国"],["BV1RTnY6uEpi","MJ灭霸看到浩克健身直接忍不住","啾啾海边的曼彻斯特","MJ日常","灭霸 mj"],["BV19hai6zEEL","根 本 没 有 这 样 的 复 联 4","CHRIS盐","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1VyHc6mEFx","mj宇宙日常版合集一次性看个爽","妖术青蛙","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj 蜘蛛侠"],["BV1kFn56wEw7","mj毕业季","存在的无脑","MJ日常","复仇者联盟"],["BV1Dvn86WEuB","灭霸带手机到学校被老师发现，这下可惨了","只因寄太美哦","MJ日常","合集 复仇者联盟 灭霸 mj"],["BV1txxF61E1z","但丁骗灭霸去办公室，结果...","Lunak_重庆电音之神","MJ日常","灭霸"],["BV1hrxg6LEwM","mj宇宙日常版合集#2 一次性看个爽 复仇者真是似了老冯了","妖术青蛙","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj 蜘蛛侠"],["BV1QunJ68Ehz","灭霸的高中生活","-lgor-","MJ日常","灭霸"],["BV14VHG6BEv4","“灭 霸 的 爸 爸 叫 灭 建 国 ”","我是天空二号","MJ日常","合集 灭霸"],["BV1Cjno6nEQo","灭霸上课偷看小说被老师发现没收了","只因寄太美哦","MJ日常","合集 复仇者联盟 灭霸 mj"],["BV1YKJR6xEAT","小浣熊","抽象の仙人","MJ日常","小浣熊"],["BV1RAxE6VEtN","mj宇宙校园篇合集一次性看个爽","白鸽の乱剪","MJ日常","合集 复仇者联盟 小浣熊 灭霸 mj 蜘蛛侠"],["BV1UdxN68Ehb","“爱你老妈，明天见……”灭霸反击霸凌！","该用户是哭泣天使","MJ日常","复仇者联盟 灭霸 蜘蛛侠"],["BV1uuxv6LEuL","所有同学都知道灭建国是谁，这下但丁可惨了","Lunak_重庆电音之神","MJ日常","灭霸"],["BV1W3no69EnP","mj学院 | 灭霸把链接发到班群了，这下灭霸可惨了！","疯狂的老牧师","MJ日常","复仇者联盟 灭霸 mj"],["BV1Mrsf62EXj","mj宇宙校园篇合集（2）一次性看个爽","白鸽の乱剪","MJ日常","合集 复仇者联盟 小浣熊 灭霸 mj 蜘蛛侠"],["BV1ZbHg6UE1o","（补档）小浣熊看了都害怕…","猎奇收录","MJ日常","小浣熊"],["BV1UisR6YEjA","mj宇宙日常版合集#3 一次性看个爽 依旧撕冯复仇者","妖术青蛙","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj 灭建国 蜘蛛侠"],["BV1ZLxK62EKR","手滑的灭霸误发班级群","KKAASH","MJ日常","灭霸"],["BV1Trx76bEFQ","这集灭霸开智了，小浣熊可惨了","动森管","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj"],["BV11Qxc62Ecg","灭霸的爸爸叫灭建国","唠唠趴探秘","MJ日常","灭霸 灭建国"],["BV1GtnX64EBD","让所有人知道灭建国是谁","邱哥爱剪辑","MJ日常","灭霸"],["BV1H6HT6yENc","灭霸的小卖部","哦凛","MJ日常","灭霸"],["BV1u8nU6zEkL","这下真玩大了","你的狗一定是叫汪汪吧","MJ日常","复仇者联盟 mj"],["BV13WnU6CEE6","【MJ】学校，宿舍怪谈！","疯狂渊渊","MJ日常","灭霸 mj 钢铁侠 绿巨人 奇异博士"],["BV1LjnU6EERW","灭霸校园生活","Hayakawa-Ak1","MJ日常","合集 复仇者联盟 灭霸 mj"],["BV1y9xc6LEC1","灭建国是谁","人物记录馆-","MJ日常","合集 灭霸 钢铁侠"],["BV1j9xw6NE9j","这下复仇者联盟可惨了","春谎未止","MJ日常","复仇者联盟 灭霸 灭建国"],["BV1Dkne6PENr","灭霸的校园生活","BuR__","MJ日常","复仇者联盟 灭霸"],["BV1z8x56uE1D","复仇者联盟与灭霸校园生活","闻江梧","MJ日常","合集 复仇者联盟 灭霸 钢铁侠 绿巨人"],["BV1ZMnZ6yELo","灭霸的校园生活日常","张师傅开锁","MJ日常","合集 复仇者联盟 灭霸"],["BV1gFxg65EGL","我是复仇者我也笑，我是灭霸我也哭","Postal__dude","MJ日常","复仇者联盟 灭霸"],["BV1Jmxw6uEmY","mj宇宙日常版合集#4 一次性看个爽 依旧十八玛复联","妖术青蛙","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj 67餐厅 蜘蛛侠"],["BV194n86ZE6Z","“我告老师了”","欠我一个椎名真昼","MJ日常","复仇者联盟"],["BV1Qkxv6DES9","灭霸李做人真的可以","MyDandan233","MJ日常","复仇者联盟 灭霸 灭建国"],["BV1yfxA6SECh","《人民的灭建国》斗争越困难，越是要发动群众【AI全民制作人】","木板解说","MJ日常","合集 灭霸 mj 灭建国"],["BV13osZ62E3x","司老凤联盟第20集:灭霸唱票被抓了！","司凤驿站","MJ日常","灭霸"],["BV1Xkxq6bEh4","mj宇宙校园篇合集一次性看个爽（人生最有意义的30分钟）","白鸽の乱剪","MJ日常","合集 复仇者联盟 小浣熊 灭霸 mj 蜘蛛侠"],["BV1RqHg6VEuu","这下灭霸可惨了","袁富贵三鹿霸总","MJ日常","灭霸"],["BV1hxnz6nEYi","灭霸在宿舍耍起被发现，这下灭霸惨了","MJ宇宙","MJ日常","灭霸 mj"],["BV1LoH36JEJV","灭霸在宿舍干啥呢","Seacyan","MJ日常","灭霸"],["BV1vFnb6tEs7","灭霸开大了","-蓝新月-","MJ日常","复仇者联盟 灭霸"],["BV1kPHV6YEWK","灭建国是谁啊？","落叶樱花_","MJ日常","复仇者联盟 灭霸"],["BV1nYsZ6AEoo","“ 你 们 总 是 这 样 ”","釒冰辞","MJ日常","复仇者联盟"],["BV1ZqxN6kETy","灭霸上课太不老实了","ZC先生V","MJ日常","灭霸 奇异博士"],["BV1qbnV6pEtF","灭霸下课没出去自己在教室里看书","-lgor-","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV12HxE6cEgf","MJ宇宙加长版合集一次看个爽","抽象石榴","MJ日常","合集 复仇者联盟 小浣熊 灭霸 蚁人 mj 蜘蛛侠"],["BV1zJxg68EEZ","抖音发不出去，发b站上试试…","碳水大王丫","MJ日常","复仇者联盟 灭霸 mj"],["BV1wvnd6JEso","灭霸，你给我等着","藤本油炸酥","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1RZxV6cEW2","火箭浣熊穿白袜被发现","wwrruu","MJ日常","mj"],["BV1cen96GEW8","灭霸的校园欢乐时光","jedenden","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1qTxe6dENK","MJ 灭霸睡前刷手机","啾啾海边的曼彻斯特","MJ日常","灭霸 mj"],["BV1XaxY6SEUH","灭建国历险记","可可kko","MJ日常","复仇者联盟 灭建国"],["BV14LHc6qEwV","灭 霸 不 发 朋 友 圈 的 原 因","5A卡车批发网","MJ日常","灭霸"],["BV1trxM6qEff","当灭霸知道班上所有人父母的名字，却被同学们集合反击belike","该用户是哭泣天使","MJ日常","复仇者联盟 灭霸"],["BV1kSso6aEeF","平行校园漫威：这几个人在我这就没说过英文（两分钟合集）🤓🤓🤓","成人看大片","MJ日常","合集 复仇者联盟 灭霸 钢铁侠 绿巨人"],["BV13SxT6VE2z","复仇者小队要和灭霸一对一单挑篮球，这下他们可惨了","我是天空二号","MJ日常","灭霸 mj"],["BV1TSnf6iE4s","当复仇者全员穿上中国校服，谁是班里显眼包？","如是我闻相法中","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1LBHG6HEW7","灭霸闻袜子被发现，这下尴尬了","整活儿人李某","MJ日常","灭霸 mj"],["BV1AFxi6gEVa","这下灭霸可爽翻了","頭村の貧困者を捜す","MJ日常","灭霸 mj"],["BV1tnxT6AEx5","第三集：剃头发","寂勃-诡偷流司马懿","MJ日常","复仇者联盟 mj"],["BV1Ndnf6aEju","【MJ】体育课一人犯错，全班受罚！","疯狂渊渊","MJ日常","灭霸 mj 钢铁侠 绿巨人 奇异博士"],["BV1NBxi6GEuv","灭霸课上睡觉，小灭霸立了","-忍隐","MJ日常","合集 灭霸"],["BV1umnP6JEKD","灭霸这下有救了","油管精选频道AI","MJ日常","合集 灭霸 蚁人 mj 钢铁侠 绿巨人 奇异博士"],["BV13ZxF69EaZ","MJ宇宙日常版合集一次看个爽","大愤哈基鼠","MJ日常","合集 复仇者联盟 灭霸"],["BV1rone69EoV","灭霸真吧唧玩不起这都告老师","-lgor-","MJ日常","灭霸"],["BV1rfsf6PEyi","当学校要求剪光头时，灭霸却笑了……","该用户是哭泣天使","MJ日常","复仇者联盟 灭霸"],["BV1UJn96DEam","小浣熊这下玩大了","阿云ekm","MJ日常","复仇者联盟 mj"],["BV1fRx76UEnn","⚡️⚡️奇异大专⚡️⚡️","超级超级无敌猫猫大王","MJ日常","复仇者联盟 mj 钢铁侠 奇异博士"],["BV1GvnR68Emf","正义的体育老师，维护弱小同学灭霸#MJ","酱十接","MJ日常","灭霸 mj"],["BV1rTHV6hEHU","谁偷了灭霸的快递","落叶樱花_","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1Vknf63E39","初代复仇者穿越平行宇宙来到中国校园，宇宙那么大还是想和你做同学","夢老师丶","MJ日常","复仇者联盟 灭霸"],["BV1tCxM6KENb","灭霸在宿舍起飞！！！被抓住了，同学们要告老师，这下灭霸可惨了……","该用户是哭泣天使","MJ日常","灭霸 钢铁侠 蜘蛛侠"],["BV1Lt411L7du","重新为灭霸配音，哈哈哈笑死了！","Wennylalala","MJ日常","灭霸"],["BV1KMsf6uETs","灭霸惨遭偷袭，变成了孤高战士","老八的酸黄瓜","MJ日常","复仇者联盟 灭霸"],["BV1t3nS6rEZu","灭霸日常小故事","大鱼以水","MJ日常","灭霸"],["BV1vVxe6QEAM","史大颗这期扫码了","玛丽亚呀呀","MJ日常","灭霸 钢铁侠"],["BV1JRxM6fES2","灭霸在宿舍偷偷起飞","小泰深","MJ日常","灭霸 mj 钢铁侠 绿巨人 奇异博士"],["BV1hMsd6rE4z","学校要求剃光头，这下大家可惨了。","阿凉上校不是屑","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1EYx56ME4X","灭霸的复仇——幸运日","闻江梧","MJ日常","合集 复仇者联盟 灭霸 钢铁侠"],["BV1NPHL6GE6C","当你父母的名字被同学们知道","假-游戏区up主","MJ日常","复仇者联盟 灭霸 钢铁侠"],["BV1sAx76sE2b","补档红肠者联盟5","害怕jO护车","MJ日常","合集 复仇者联盟"],["BV1uRxN6wEyX","灭霸终于扳回一局","Tred00","MJ日常","灭霸"],["BV1penY6DE4A","我在学校里发生的事情，火箭浣熊是我，目前已经跟灭霸和好","混蛋小黄毛","MJ日常","小浣熊 灭霸"],["BV13vnR68ETx","学校不放假，灭霸偷偷操作被老师发现，这下灭霸可惨了。","阿凉上校不是屑","MJ日常","合集 灭霸"],["BV12kso6TEpQ","复联学园趣事：运动会延期，月考逃考风波","PeterParke的蛛队友","MJ日常","复仇者联盟"],["BV12wxM6PEs5","快递站要炸了，灭霸别买了","艾丶登","MJ日常","灭霸"],["BV1tRnS63ERj","出生灭霸要反复折磨一个人一辈子","LuckKevin301","MJ日常","复仇者联盟 灭霸"],["BV13Lxu65Edd","没人告诉灭霸老师来了，这下灭霸可惨了。","蓝色大肥鱼1025","MJ日常","灭霸"],["BV1BgH36DExM","不跟你们玩了，我要告老师","奴火入","MJ日常","灭霸"],["BV1Nbxu6vEBA","灭霸爸爸的名子被小浣熊发现了#mj","Tenchecking","MJ日常","小浣熊 灭霸"],["BV1yyx764EK6","《复仇者联盟4》校园版","不是挑食佬","MJ日常","复仇者联盟"],["BV1jSHT6BEVS","杂口","世界将初中","MJ日常","灭霸"],["BV1jRH36DEF9","灭霸逃课被老师点名了，这下灭霸可惨了","Seacyan","MJ日常","灭霸"],["BV1LDxa6UEGF","mj高中复仇者日常之不要恋辣个","童站领域大神","MJ日常","复仇者联盟 灭霸 灭建国"],["BV1koxc6VEdb","灭霸的校园生活","某科学の番外之作","MJ日常","复仇者联盟 灭霸"],["BV1fKxi6NEsp","我们班级的灭霸同学又上特控线了","神龙超市","MJ日常","灭霸"],["BV17gn56sEsX","灭霸在宿舍偷玩杯子被发现，灭霸这下可惨了","日本網友友順那","MJ日常","复仇者联盟 灭霸 mj 蜘蛛侠"],["BV1myxY6rEhs","高中tv之ppt下一页写灭霸名字","GaDent1","MJ日常","灭霸"],["BV1a7xw6fEon","灭建国：听说最近有人在学校欺负我家孩子了 #复仇者联盟 #灭霸 #灭建国 #猎奇","小娱小虾","MJ日常","灭霸"],["BV1HqxF6ME7n","（搞笑视频）灭霸","三角洲解说厌离别","MJ日常","灭霸"],["BV1FvxT6XE9Z","mj的校园爱情故事","绿灯军团哈尔","MJ日常","复仇者联盟 灭霸 蚁人 mj 绿巨人 蜘蛛侠"],["BV1drHG6EEnE","[mj宇宙]灭霸笑笑传之背古诗，最难绷的一集","红豆染青衿","MJ日常","灭霸 mj"],["BV1NAHV6NEkQ","火箭浣熊这次真的过分了","D-Dante","MJ日常","小浣熊"],["BV1vuxe6WEgV","灭霸愉快的校园生活","Lloyd08","MJ日常","灭霸"],["BV1XqxY6jEj9","舍友之间亲密的运动方式","阿俊练田径","MJ日常",""],["BV18fxa6VE9f","浩保国生气了，这下美利建可惨了。","夜雪白狼","MJ日常","绿巨人 灭建国"],["BV1kMnr66E99","灭霸小合集","长腿啵啵奶","MJ日常","合集 复仇者联盟 灭霸"],["BV1PLxv6gEs4","猎奇漫威宇宙TV之浣熊蚁人QQ号","YiSang李箱","MJ日常","灭霸 蚁人 mj"],["BV1qynd6GELD","灭霸上课偷吃辣条，这下蚁人可惨了","最帅的鹿先森","MJ日常","灭霸"],["BV1DmHG65EC1","灭霸偷偷带手机被火箭浣熊发现","冰巧柠檬","MJ日常","灭霸"],["BV1tTxv61EV4","灭霸上课起飞","奶龙也是龙v","MJ日常","灭霸"],["BV1JMxL6VEjv","复仇者联盟欺负灭霸被老师教训","隨風遠航","MJ日常","灭霸"]];
   const filmById = new Map(films.map(row => [row[0],row]));
   const wiki = 'https://github.com/merlinyan05/mj-universe-wiki';
@@ -3558,6 +3582,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const diners={hulk:'浩克',thanos:'灭霸',strange:'奇异大专',joker:'小丑',ironman:'钢铁侠'};
   let s,mode='title',viewW=420,viewH=530,last=0,carry=0,lastEvent=0,noticeUntil=0,priority=0;
   let touch=null, audioCtx=null, muted=false, lastCue='', snapUntil=0;
+  const heldKeys=new Map();
+  const horizontalKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
   try {muted=localStorage.getItem('tudios.hunger.muted')==='1'} catch {}
 
   function updateSoundButton(){
@@ -3618,7 +3644,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
   }
   function setMode(which){
-    mode=which;cabinet.dataset.mode=which;touch=null;carry=0;last=0;
+    clearMovement();
+    mode=which;cabinet.dataset.mode=which;carry=0;last=0;
     $('home').hidden=which!=='title';$('run').hidden=which==='title';
     $('pause').hidden=which!=='play';
     $('mast-name').textContent=which==='title'?'Tudios Studio':'MJ 饥饿站台';
@@ -3847,7 +3874,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function start(){
     unlockAudio();s=engine.create();lastEvent=s.eventId;noticeUntil=0;priority=0;lastCue='';snapUntil=0;
     setMode('play');resize();hud();render(0);sound('delivery');
-    notice('上滑起跳踩人，下滑砸穿楼板','start',0,2.1);
+    const openingControls=window.matchMedia('(pointer: coarse)').matches
+      ? '左右滑动后按住移动，松手停下。上滑起跳，下滑砸楼。'
+      : '按住 ← 或 → 移动，松开停下。↑ 起跳，↓ 砸楼。';
+    notice(openingControls,'start',0,3.1);
   }
   function act(action){
     if(mode!=='play')return;
@@ -3900,25 +3930,70 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     updateSoundButton();if(!muted){unlockAudio();sound('eat')}});
   for(const key of ['jump','smash']){
     const button=$(key);
-    button.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act(key)}});
+    button.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();act(key)}});
     button.addEventListener('click',e=>{if(e.detail===0)act(key)});
   }
+  function activeKey(){return Array.from(heldKeys.values()).pop()}
+  function applyMovement(){
+    if(s)engine.setMove(s,touch?.hold?.dir||activeKey()?.dir||0);
+  }
+  function clearMovement(){
+    const id=touch?.id;
+    touch=null;heldKeys.clear();
+    if(s)engine.cancelMove(s);
+    if(id!==undefined&&field.hasPointerCapture(id))field.releasePointerCapture(id);
+  }
+  function beginHold(dir){return {dir,x:s.player.x,time:performance.now()}}
+  function finishFlick(hold){
+    // A flick can start and finish between simulation ticks.
+    if(hold&&performance.now()-hold.time<180){
+      const moved=Math.max(0,(s.player.x-hold.x)*hold.dir);
+      engine.swipeStep(s,hold.dir,moved);
+    }
+  }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play'||!e.isPrimary||e.button!==0)return;
-    touch={id:e.pointerId,x:e.clientX,y:e.clientY};field.setPointerCapture(e.pointerId);
+    if(mode!=='play'||touch||!e.isPrimary||e.button!==0)return;
+    touch={id:e.pointerId,x:e.clientX,y:e.clientY,peakX:e.clientX,hold:null,acted:false};
+    field.setPointerCapture(e.pointerId);
   });
   function move(e){
     if(!touch||touch.id!==e.pointerId)return;
-    const dy=e.clientY-touch.y, dx=e.clientX-touch.x;
-    if(Math.abs(dy)>=Math.max(17,Math.min(31,viewW*.065))&&Math.abs(dy)>.8*Math.abs(dx)){
-      touch=null;act(dy<0?'jump':'smash');
+    const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
+    const threshold=Math.max(14,Math.min(24,viewW*.05));
+    if(!touch.acted&&Math.abs(dy)>=threshold&&Math.abs(dy)>Math.abs(dx)*(touch.hold?1.35:1)){
+      touch.acted=true;touch.x=e.clientX;touch.y=e.clientY;
+      act(dy<0?'jump':'smash');
+      return;
+    }
+    const dir=touch.hold?.dir;
+    if(dir){
+      if((e.clientX-touch.peakX)*dir>0)touch.peakX=e.clientX;
+      if((touch.peakX-e.clientX)*dir>=threshold){
+        touch.hold=beginHold(-dir);touch.peakX=e.clientX;applyMovement();
+      }
+    }else if(Math.abs(dx)>=threshold&&Math.abs(dx)>=Math.abs(dy)){
+      touch.hold=beginHold(Math.sign(dx));touch.peakX=e.clientX;applyMovement();
+    }
+    if(touch.hold&&Math.abs(dx)>=threshold){
+      touch.x=e.clientX;touch.y=e.clientY;
     }
   }
+  function releaseTouch(e){
+    if(touch?.id!==e.pointerId)return;
+    if(e.type==='pointerup'){move(e);finishFlick(touch.hold)}
+    touch=null;applyMovement();
+  }
   field.addEventListener('pointermove',move);
-  field.addEventListener('pointerup',e=>{move(e);if(touch?.id===e.pointerId)touch=null});
-  field.addEventListener('pointercancel',()=>{touch=null});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(type,releaseTouch);
   document.addEventListener('keydown',e=>{
-    if(e.repeat||$('lore').open)return;
+    if($('lore').open)return;
+    const dir=horizontalKeys[e.code];
+    if(dir&&mode==='play'){
+      e.preventDefault();
+      if(!e.repeat&&!heldKeys.has(e.code)){heldKeys.set(e.code,beginHold(dir));applyMovement()}
+      return;
+    }
+    if(e.repeat)return;
     if(e.code==='Escape'||e.code==='KeyP'){
       if(mode==='play'){e.preventDefault();pause()}else if(mode==='paused'){e.preventDefault();resume()}return;
     }
@@ -3926,6 +4001,13 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const action={ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash'}[e.code];
     if(action){e.preventDefault();act(action)}
   });
+  document.addEventListener('keyup',e=>{
+    const hold=heldKeys.get(e.code);
+    if(!hold)return;
+    if(!touch?.hold&&hold===activeKey())finishFlick(hold);
+    heldKeys.delete(e.code);applyMovement();
+  });
+  window.addEventListener('blur',clearMovement);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('pagehide',pause);
   if(window.ResizeObserver)new ResizeObserver(()=>{resize();if(mode!=='title')render(0)}).observe(field);
