@@ -1529,9 +1529,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const index = Math.floor((tray.elapsed + 1e-9) / STOP);
     const age = Math.max(0, tray.elapsed - index * STOP);
     const t = clamp((age - HOLD) / TRAVEL, 0, 1);
-    if (age < HOLD && (!tray.serving || tray.floor !== index)) tray.serviceSince = now;
+    const serving = age < HOLD - 1e-9;
+    if (serving && (!tray.serving || tray.floor !== index)) tray.serviceSince = now;
     tray.floor = index;
-    tray.serving = age < HOLD;
+    tray.serving = serving;
     tray.stopAge = age;
     tray.y = ground(index) - 24 + HEIGHT * t * t * (3 - 2 * t);
   }
