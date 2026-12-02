@@ -656,10 +656,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       </div>
     </div>
     <div class="title-console">
-      <p>跟随餐台下楼，跳踩抢菜的房客，夺回大餐。</p>
+      <p>护送餐台逐层下降，踩晕房客并收回掉落的食物。</p>
       <button type="button" id="start" class="title-play">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V4m10 6V4M5 12l7 7 7-7M5 18l7 7 7-7" transform="translate(1 -1) scale(.91)"/></svg>
-        <span>开始下楼</span>
+        <span>开始游戏</span>
       </button>
       <button type="button" id="shop-open" aria-controls="shop">
         <svg class="title-shop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 2-5h14l2 5M3 9c0 3 4 3 4.5.5.5 2.5 4 2.5 4.5 0 .5 2.5 4 2.5 4.5 0C17 12 21 12 21 9M5 12v8h14v-8M9 20v-5h4v5"/></svg>
@@ -671,27 +671,27 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     <div class="instrument">
       <div class="storey-block"><div class="storey"><strong id="floor">01</strong><span>层</span></div><div class="beer-meter" aria-label="本局收集扎啤">扎啤 <b id="beer-collected">0</b></div></div>
       <div class="meters">
-        <div class="meter-line"><span>生命</span><span id="hearts" role="img" aria-label="生命 3"><i>♥</i><i>♥</i><i>♥</i></span></div>
-        <div class="meter-line"><span>饱食</span><div id="foodbar" role="progressbar" aria-label="饱食度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i></i></div><strong id="full">70%</strong></div>
+        <div class="meter-line"><span>生命值</span><span id="hearts" role="img" aria-label="生命值 3"><i>♥</i><i>♥</i><i>♥</i></span></div>
+        <div class="meter-line"><span>饱食度</span><div id="foodbar" role="progressbar" aria-label="饱食度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i></i></div><strong id="full">70%</strong></div>
       </div>
       <div class="next-tray" id="tray-status"><span id="delivery-label">下批补给</span><strong id="countdown">00:00</strong></div>
     </div>
     <div id="companion-hud" class="companion-hud" aria-label="小浣熊状态" hidden>
       <strong class="companion-name" id="buddy-name">小浣熊</strong>
-      <span id="buddy-hearts" role="img" aria-label="小浣熊生命 2"><i>♥</i><i>♥</i></span>
+      <span id="buddy-hearts" role="img" aria-label="小浣熊生命值 2"><i>♥</i><i>♥</i></span>
       <span id="buddy-rest" hidden></span>
       <span class="companion-bag">背包 <b id="buddy-bag">0/3</b></span>
     </div>
     <div class="status-strip" aria-label="生效中的状态">
-      <span id="packed-bento-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="bento" aria-hidden="true"></canvas><b>67 便当</b><span>饿了自动吃</span></span>
+      <span id="packed-bento-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="bento" aria-hidden="true"></canvas><b>67 便当</b><span>饱食度 ≤ 40% 时使用</span></span>
       <span id="double-beer-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="doubleBeer" aria-hidden="true"></canvas><b>双倍扎啤药水</b><span id="double-beer-clock"></span></span>
-      <span id="latiao-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="latiao" aria-hidden="true"></canvas><b>滚木辣条</b><span>自动保命</span></span>
+      <span id="latiao-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="latiao" aria-hidden="true"></canvas><b>滚木辣条</b><span>自动复活</span></span>
       <span id="gem-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="timeGem" aria-hidden="true"></canvas><b>时间宝石</b><span id="gem-clock"></span></span>
       <span id="ward-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="shield" aria-hidden="true"></canvas><b>护盾</b><span id="ward-clock"></span></span>
-      <span id="digest-status" hidden><b>消化 ×2</b><span id="digest-clock"></span></span>
+      <span id="digest-status" hidden><b>消化速度 ×2</b><span id="digest-clock"></span></span>
     </div>
     <div class="play-field" id="field">
-      <canvas id="world" role="img" aria-label="MJ 自动左右走动。上滑起跳，下滑砸穿楼板。点冲刺技能后，左右滑动可撞晕房客。电脑使用方向键或 WASD，按 Shift 开启技能。靠近桌上的菜可以进食，碰到掉落的菜会将它送回餐台。"></canvas>
+      <canvas id="world" role="img" aria-label="MJ 自动横向移动。向上滑动可起跳，向下滑动可砸穿楼板。启动冲刺后，左右滑动可撞晕房客。键盘支持方向键和 WASD，按 Shift 键启动冲刺。靠近餐台上的食物可进食，接触掉落的食物可将其送回餐台。"></canvas>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
         <strong id="floor-event-title"></strong>
@@ -709,9 +709,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="sheet-body">
       <div class="sheet-cap" aria-hidden="true"></div>
       <h2 id="sheet-title">暂停</h2><p id="outcome" hidden></p><p id="tally" hidden></p>
-      <button type="button" class="cta" id="resume">继续下楼</button>
-      <button type="button" class="cta" id="restart" hidden>再试一次</button>
-      <button type="button" class="text-button" id="home-btn">回到标题</button>
+      <button type="button" class="cta" id="resume">继续游戏</button>
+      <button type="button" class="cta" id="restart" hidden>重新开始</button>
+      <button type="button" class="text-button" id="home-btn">返回标题</button>
     </section>
   </div>
   <section id="shop" aria-labelledby="shop-title" hidden>
@@ -734,7 +734,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       </button>
     </div>
     <div class="shop-scroll">
-      <p id="shop-rule">每种补给限购一份，下一局自动使用。</p>
+      <p id="shop-rule">各类补给可同时购买，每种限购一份，下一局自动携带。</p>
       <section id="shop-supplies-panel" role="tabpanel" aria-labelledby="shop-supplies-tab" tabindex="0"><ul id="shop-goods" aria-label="下一局补给"></ul></section>
       <section id="shop-upgrades-panel" role="tabpanel" aria-labelledby="shop-upgrades-tab" tabindex="0" hidden><ul id="shop-upgrades" aria-label="永久升级"></ul></section>
     </div>
@@ -773,16 +773,16 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const walletKey = 'tudios.hunger.beer';
   const shopKey = 'tudios.hunger.shop';
   const shopItems = [
-    {kind:'bento', name:'67 便当', price:67, description:'饱食度首次降到 40% 或以下时自动吃下，恢复 22 点饱食度。'},
-    {kind:'shield', name:'护盾', price:78, description:'进入第一个有房客的楼层时生效，8 秒内可抵挡一次攻击。'},
-    {kind:'latiao', name:'滚木辣条', price:91, description:'生命或饱食度耗尽时自动救你一次，获得 3 秒无敌。'}
+    {kind:'bento', name:'67 便当', price:67, description:'饱食度首次降至上限的 40% 或以下时，自动恢复 22 点饱食度。'},
+    {kind:'shield', name:'护盾', price:78, description:'首次进入有房客的楼层时启用，可在 8 秒内抵挡一次攻击。'},
+    {kind:'latiao', name:'滚木辣条', price:91, description:'生命值或饱食度耗尽时自动复活一次，并获得 3 秒无敌时间。'}
   ];
   const upgradePrices = [670,670,780,780,910,910];
   const upgrades = [
-    {kind:'hp', name:'生命上限', values:[3,3,4,4,5,5,6], unit:'滴', description:'每升两级增加一滴生命，最高可拥有六滴生命。'},
-    {kind:'dashDuration', name:'冲刺时长', values:[2,2.25,2.5,2.75,3,3.25,3.5], unit:'秒', description:'每升一级，连续冲刺的时间增加 0.25 秒。'},
-    {kind:'dashCost', name:'冲刺所需扎啤', values:[36,33,30,27,24,21,18], unit:'杯', description:'每升一级，冲刺所需的扎啤减少 3 杯，满级需要 18 杯。'},
-    {kind:'full', name:'饱食上限', values:[100,110,120,130,140,150,160], unit:'点', description:'每升一级，饱食度上限增加 10 点。'}
+    {kind:'hp', name:'生命值上限', values:[3,3,4,4,5,5,6], unit:'点', description:'每升两级，生命值上限增加 1 点，最高为 6 点。'},
+    {kind:'dashDuration', name:'冲刺时长', values:[2,2.25,2.5,2.75,3,3.25,3.5], unit:'秒', description:'每升一级，冲刺持续时间延长 0.25 秒。'},
+    {kind:'dashCost', name:'冲刺所需扎啤', values:[36,33,30,27,24,21,18], unit:'杯', description:'每升一级，启动冲刺所需的扎啤减少 3 杯，满级需 18 杯。'},
+    {kind:'full', name:'饱食度上限', values:[100,110,120,130,140,150,160], unit:'点', description:'每升一级，饱食度上限增加 10 点。'}
   ];
   const baseLevels = {hp:0, dashDuration:0, dashCost:0, full:0};
   let income = 0, storageAvailable = true;
@@ -1096,7 +1096,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const e = s.events[i], age = s.time - e.time;
       if (age > .85) break;
       if (e.type !== 'beer' && e.type !== 'heartPickup') continue;
-      const label = e.type === 'beer' ? '扎啤 +' + (e.amount ?? 1) : '生命 +1';
+      const label = e.type === 'beer' ? '扎啤 +' + (e.amount ?? 1) : '生命值 +1';
       c.save(); c.globalAlpha = Math.min(1, (.85 - age) * 4);
       c.font = '800 13px "Microsoft YaHei", sans-serif'; c.textAlign = 'center';
       c.lineWidth = 3; c.strokeStyle = '#263630'; c.fillStyle = e.type === 'beer' ? '#ffe19b' : '#ffb4ac';
@@ -1902,7 +1902,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
           g.mark = {startedAt: s.time, until: s.time + g.windup};
         }
         note(s, 'warn', g.x, ground(g.floor) - 70, snap ?
-          {floor: g.floor, kind: g.kind, line: '踩晕灭霸，保住餐台的菜！'} : {floor: g.floor, kind: g.kind});
+          {floor: g.floor, kind: g.kind, line: '击晕灭霸可阻止响指。'} : {floor: g.floor, kind: g.kind});
       }
     }
   }
@@ -2057,7 +2057,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     g.portal = {food, floor: g.floor, fromX, fromY: base - 42, x: fromX, y: base - 42,
       toX, toY: base - 118, startedAt: s.time, duration: 1.65, progress: 0, affected: false};
     note(s, 'portal', fromX, base - 42, {...foodInfo(food, g.floor), residentId:g.id, toX, toY: base - 118, trayId,
-      line: '跳起来，赶在食物进门前！'});
+      line: '食物传送前可起跳拦截。'});
     applyDigestion(s, g);
   }
 
@@ -3920,7 +3920,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
     outline(c,'M168 4H252V15L248 19H172L168 15Z','#243a3e','#bfa47f',1.15);
     for(const x of [173,247])ellipse(c,x,10.3,1.25,1.25,'#c4a780');
-    label(c,'余 '+foods.length+' 份',210,15.8,12.3,'#fff0ca','center',850);
+    label(c,'剩余 '+foods.length+' 份',210,15.8,12.3,'#fff0ca','center',850);
     const places=window.PlatformEngine.arrangeDishes(foods),servings=[];
     const landings=(s.events||[]).filter(e=>(e.type==='rescueLand'||e.type==='courseLand')&&time-e.time<.29);
     // The back row is higher, slightly offset, and painted first.
@@ -4043,7 +4043,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       food(c,e.fromKind,-21,-7,.87);
       outline(c,'M-5 -15H5M1 -19L5 -15 1 -11',null,'#ffe1a9',1.9);
       if(e.toKind)food(c,e.toKind,21,-6,.94);
-      else label(c,'吃光',22,-10.5,10.5,'#faf1dc','center',800);
+      else label(c,'无剩余',22,-10.5,10.5,'#faf1dc','center',800);
       c.restore();
     }
   }
@@ -4306,7 +4306,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const waiting = pending.has(item.kind);
       const short = balance < item.price;
       row.dataset.prepared = String(packed);
-      button.textContent = packed ? '已备好' : waiting ? '购买中' : short ? '余额不足' : '购买';
+      button.textContent = packed ? '已购买' : waiting ? '购买中' : short ? '余额不足' : '购买';
       button.setAttribute('aria-label', item.name + '，' + item.price + ' 杯扎啤，' + button.textContent);
       button.disabled = packed || waiting || short;
     }
@@ -4323,12 +4323,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         tick.classList.toggle('filled', index < level);
       });
       const value = item.values[level], next = item.values[level + 1];
-      row.querySelector('.upgrade-values').textContent = (item.kind === 'dashCost' ? '拾取 ' : '') +
+      row.querySelector('.upgrade-values').textContent = (item.kind === 'dashCost' ? '需 ' : '') +
         (maxed || value === next ? value : value + ' → ' + next) + ' ' + item.unit;
       const progress = row.querySelector('.upgrade-note');
       progress.hidden = item.kind !== 'hp' || maxed;
       if (!progress.hidden) progress.textContent = value === next ?
-        '每升两级增加 1 滴生命。' : '本次升级增加 1 滴生命。';
+        '每升两级，生命值上限增加 1 点。' : '本次升级使生命值上限增加 1 点。';
       const cost = row.querySelector('.supply-price');
       cost.textContent = maxed ? '' : price + ' 杯扎啤';
       cost.hidden = maxed;
@@ -4336,7 +4336,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       button.dataset.level = String(level);
       button.textContent = maxed ? '已满级' : waiting ? '升级中' : balance < price ? '余额不足' : '升级';
       button.setAttribute('aria-label', item.name + '，' + (maxed ? '已满级' :
-        '升至 ' + item.values[level + 1] + ' ' + item.unit + '，' + price + ' 杯扎啤，' + button.textContent));
+        '升至 ' + (level + 1) + ' 级，升级后为 ' + next + ' ' + item.unit + '，' + price + ' 杯扎啤，' + button.textContent));
       button.disabled = maxed || waiting || balance < price;
     }
   }
@@ -4350,15 +4350,15 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const result = upgrade ? await wallet.buyUpgrade(item.kind, expectedLevel) : await wallet.buySupply(item.kind);
       if (result.ok) {
         message.textContent = upgrade ? item.name + '已升至 ' + wallet.shopSnapshot().levels[item.kind] + ' 级。' :
-          item.name + '已备好，下一局自动使用。';
+          item.name + '已购入，下一局自动携带。';
         window.dispatchEvent(new CustomEvent('shopPurchase', {detail:{kind:item.kind}}));
       } else {
-        message.textContent = result.reason === 'prepared' ? item.name + '已备好。' :
-          result.reason === 'insufficient' ? '扎啤余额不足。' : result.reason === 'max' ? item.name + '已满级。' :
-          result.reason === 'changed' ? '升级进度已更新，请查看当前价格。' : '购买未完成，请重试。';
+        message.textContent = result.reason === 'prepared' ? item.name + '已购买。' :
+          result.reason === 'insufficient' ? '扎啤余额不足。' : result.reason === 'max' ? item.name + '已达等级上限。' :
+          result.reason === 'changed' ? '当前等级已变更，请核对升级价格。' : '交易未完成，请重试。';
       }
     } catch {
-      message.textContent = '购买未完成，请重试。';
+      message.textContent = '交易未完成，请重试。';
     } finally {
       pending.delete(item.kind);
       refresh();
@@ -4373,8 +4373,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
     }
     document.getElementById('shop-rule').textContent = selected.dataset.shopTab === 'upgrades' ?
-      '每项可升 ' + wallet.upgradePrices.length + ' 级，所有升级永久生效。' :
-      '每种限购一份，可搭配购买，下一局自动使用。';
+      '各项升级效果永久生效，等级上限为 ' + wallet.upgradePrices.length + ' 级。' :
+      '各类补给可同时购买，每种限购一份，下一局自动携带。';
     message.textContent = '';
     screen.querySelector('.shop-scroll').scrollTop = 0;
   }
@@ -4560,7 +4560,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('pause').hidden=which!=='play';
     $('mast-name').textContent=which==='title'?'Tudios Studio':'MJ 饥饿站台';
     $('sheet').hidden=which!=='paused'&&which!=='over';
-    $('sheet-title').textContent=which==='over'?'本趟结束':'暂停';
+    $('sheet-title').textContent=which==='over'?'本局结束':'暂停';
     $('resume').hidden=which!=='paused';$('restart').hidden=which!=='over';
     $('outcome').hidden=which!=='over';$('tally').hidden=which!=='over';
     dashHud();
@@ -4589,7 +4589,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const fraction=state==='active'?tenths/p.dashDuration:p.dashCharge/p.dashCost;
     const fill=Math.round(Math.min(1,fraction)*100)+'%';
     if(button.style.getPropertyValue('--charge')!==fill)button.style.setProperty('--charge',fill);
-    write('dash-state',state==='active'?'剩 '+tenths.toFixed(1)+' 秒':state==='ready'?'就绪':p.dashCharge+'/'+p.dashCost+' 杯');
+    write('dash-state',state==='active'?'余 '+tenths.toFixed(1)+' 秒':state==='ready'?'就绪':p.dashCharge+'/'+p.dashCost+' 杯');
   }
   function companionHud(){
     const buddy=s.companion,visible=buddy?.status==='active'||buddy?.status==='down';
@@ -4597,20 +4597,20 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!visible)return;
     const down=buddy.status==='down';
     write('buddy-name',buddy.number===2?'第二只小浣熊':'小浣熊');
-    $('buddy-hearts').setAttribute('aria-label','小浣熊生命 '+buddy.hp);
+    $('buddy-hearts').setAttribute('aria-label','小浣熊生命值 '+buddy.hp);
     [...$('buddy-hearts').children].forEach((heart,i)=>heart.classList.toggle('gone',i>=buddy.hp));
     $('buddy-rest').hidden=!down;
-    if(down)write('buddy-rest','倒在第 '+(buddy.floor+1)+' 层');
+    if(down)write('buddy-rest','第 '+(buddy.floor+1)+' 层倒地');
     write('buddy-bag',buddy.bag.length+'/'+buddy.capacity);
   }
-  const floorEventNames={crate:'雷神空投',protect:'抢回这道菜',portal:'奇异博士的传送门'};
+  const floorEventNames={crate:'雷神空投',protect:'夺回食物',portal:'奇异博士的传送门'};
   const airDropRewards={
-    bento:{name:'67 便当',result:'接到便当 · 饱食 +22',sound:'eat'},
-    tart:{name:'草莓塔',result:'接到草莓塔 · 饱食 +14',sound:'eat'},
-    shield:{name:'护盾',result:'护盾生效，可挡一次攻击',sound:'portal'},
-    doubleBeer:{name:'双倍扎啤药水',result:'12 秒内获得的扎啤翻倍',sound:'beer'},
-    latiao:{name:'滚木辣条',result:'已收好辣条，危急时自动救命',sound:'rescueLand'},
-    timeGem:{name:'时间宝石',result:'已收好宝石，遇到房客时自动发动',sound:'portal'}
+    bento:{name:'67 便当',result:'已食用便当，最多恢复 22 点饱食度。',sound:'eat'},
+    tart:{name:'草莓塔',result:'已食用草莓塔，最多恢复 14 点饱食度。',sound:'eat'},
+    shield:{name:'护盾',result:'护盾已生效，可抵挡一次攻击。',sound:'portal'},
+    doubleBeer:{name:'双倍扎啤药水',result:'扎啤获取量加倍，持续 12 秒。',sound:'beer'},
+    latiao:{name:'滚木辣条',result:'已获得滚木辣条。生命值或饱食度耗尽时自动复活。',sound:'rescueLand'},
+    timeGem:{name:'时间宝石',result:'已获得时间宝石，遭遇房客时自动生效。',sound:'portal'}
   };
   function paintRewardIcon(canvas,kind){
     if(canvas.dataset.painted===kind)return;
@@ -4625,7 +4625,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const wardLeft=Math.ceil(s.eventWardUntil-s.time);
     $('packed-bento-status').hidden=!s.shopBentoReady;
     $('ward-status').hidden=!s.shopShieldReady&&wardLeft<=0;
-    if(!$('ward-status').hidden)write('ward-clock',wardLeft>0?wardLeft+' 秒':'遇敌开启');
+    if(!$('ward-status').hidden)write('ward-clock',wardLeft>0?wardLeft+' 秒':'遭遇房客时启用');
     const beerLeft=Math.ceil(s.doubleBeerUntil-s.time);
     $('double-beer-status').hidden=!(beerLeft>0);
     if(beerLeft>0)write('double-beer-clock',beerLeft+' 秒');
@@ -4633,7 +4633,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const freezeLeft=Math.ceil(s.freezeUntil-s.time);
     $('gem-status').hidden=!s.timeGemReady&&!(freezeLeft>0);
     if(!$('gem-status').hidden){
-      write('gem-clock',s.timeGemReady?'待触发':'冻结 '+(s.freezeFloor+1)+' 层 · '+freezeLeft+' 秒');
+      write('gem-clock',s.timeGemReady?'待触发':'第 '+(s.freezeFloor+1)+' 层冻结中 · '+freezeLeft+' 秒');
     }
     const active=e?.status==='active';
     card.hidden=!floorEventNames[e?.kind]||e.floor!==s.player.floor||(!active&&s.time-e.endedAt>1.7);
@@ -4646,22 +4646,22 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(e.kind==='crate'){
       const item=airDropRewards[e.reward];
       paintRewardIcon($('crate-icon'),e.reward);
-      hint=e.ready?'上滑起跳接住':'雷神空投 · 正在落下';
-      if(!active)hint=e.status==='won'?item.result:'错过了补给箱';
-      if(e.reward==='timeGem'&&e.status==='won'&&!s.timeGemReady&&s.freezeUntil>s.time)hint='宝石生效，本层房客已定住';
+      hint=e.ready?'起跳接取补给箱。':'雷神空投正在降落。';
+      if(!active)hint=e.status==='won'?item.result:'未能接取补给箱。';
+      if(e.reward==='timeGem'&&e.status==='won'&&!s.timeGemReady&&s.freezeUntil>s.time)hint='时间宝石已生效，本层房客已被冻结。';
     }else if(e.kind==='protect'){
-      const dish=meals[e.foodKind]||'这道菜',who=diners[e.guestKind]||'房客';
-      if(e.phase==='recover')hint='碰一下掉落的'+dish+'，送回餐台';
-      else if(e.phase==='returning')hint= dish+'正在飞回餐台';
-      else if(e.phase==='intercept')hint='击晕'+who+'，再碰掉落的'+dish;
-      else hint='盯住'+who+'，抢回他拿走的菜';
-      if(!active)hint=e.status==='won'?'已送回餐台 · 扎啤 +'+e.beerReward:'没能抢回这道菜';
+      const dish=meals[e.foodKind]||'食物',who=diners[e.guestKind]||'房客';
+      if(e.phase==='recover')hint='接触掉落的'+dish+'，将其送回餐台。';
+      else if(e.phase==='returning')hint= dish+'正在送回餐台。';
+      else if(e.phase==='intercept')hint='击晕'+who+'后，接触掉落的'+dish+'。';
+      else hint='留意'+who+'取餐的时机，准备夺回食物。';
+      if(!active)hint=e.status==='won'?'食物已送回餐台，获得 '+e.beerReward+' 杯扎啤。':'未能夺回食物。';
     }else{
       const side=e.dir===1?'左':'右';
-      hint=e.ready?'门贴地扫来，起跳越过':'门将从'+side+'侧扫来，靠近时起跳';
-      if(active&&e.jumpNow&&s.player.phase==='run')hint='现在起跳！';
-      if(e.dodged||e.status==='won')hint='已越过传送门';
-      else if(!active)hint='传送门已关闭';
+      hint=e.ready?'传送门正沿地面移动，起跳可越过。':'传送门将从'+side+'侧移入，接近时起跳。';
+      if(active&&e.jumpNow&&s.player.phase==='run')hint='立即起跳。';
+      if(e.dodged||e.status==='won')hint='已越过传送门。';
+      else if(!active)hint='传送门已关闭。';
     }
     write('floor-event-hint',hint);
     track.hidden=!(active&&e.kind==='protect'&&e.phase==='intercept');
@@ -4679,7 +4679,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('digest-status').hidden=!(digestLeft>0);
     $('foodbar').parentElement.classList.toggle('digesting',digestLeft>0);
     if(digestLeft>0)write('digest-clock',digestLeft+' 秒');
-    $('hearts').setAttribute('aria-label','生命 '+hp+' / '+p.maxHp);
+    $('hearts').setAttribute('aria-label','生命值 '+hp+' / '+p.maxHp);
     [...$('hearts').children].forEach((h,i)=>h.classList.toggle('gone',i>=hp));
     const serving=s.trays.find(tray=>tray.serving&&tray.foods.length>0&&tray.floor===s.player.floor);
     const main=s.trays.find(tray=>tray.role==='main');
@@ -4690,11 +4690,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       write('delivery-label',main.serving?'餐台停靠':'餐台下行');
       write('countdown',main.serving?'第 '+(main.floor+1)+' 层':(main.floor+1)+' → '+(main.floor+2)+' 层');
     }else if(serving){
-      write('delivery-label','本层供餐');write('countdown','余 '+serving.foods.length+' 份');
+      write('delivery-label','本层供餐');write('countdown','剩余 '+serving.foods.length+' 份');
     }else if(docked){
       write('delivery-label','餐台已空');write('countdown','等待补给');
     }else if(main&&(main.y+22<s.camera.top||main.y-35>s.camera.top+s.camera.height)){
-      write('delivery-label',main.y<s.camera.top?'餐台在上方':'餐台在下方');
+      write('delivery-label',main.y<s.camera.top?'餐台位于上方':'餐台位于下方');
       write('countdown','第 '+(main.floor+1)+' 层');
     }else{
       write('delivery-label','下批补给');
@@ -4709,12 +4709,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function encounterCue(){
     const room=s.guards.filter(g=>g.floor===s.player.floor&&g.stun<=0);
     const frozen=s.freezeFloor===s.player.floor&&s.freezeUntil>s.time;
-    if(!frozen&&room.some(g=>g.mark))return ['snap','灭霸举起了手套！击晕他，保住餐台上的菜'];
-    if(room.some(g=>g.portal))return ['portal','跳起截吃，或砸晕奇异大专'];
-    if(room.some(g=>g.sauce))return ['sauce','小丑举起了酱壶，砸晕他能保住这份菜'];
-    if(!frozen&&room.some(g=>g.charge))return ['cannon','留意掌心闪光，跳过能量弹'];
+    if(!frozen&&room.some(g=>g.mark))return ['snap','灭霸已举起手套。击晕灭霸可阻止响指。'];
+    if(room.some(g=>g.portal))return ['portal','起跳可截取食物，击晕奇异大专可中断传送。'];
+    if(room.some(g=>g.sauce))return ['sauce','小丑正准备浇酱。击晕小丑可保全食物。'];
+    if(!frozen&&room.some(g=>g.charge))return ['cannon','钢铁侠掌心闪光时，准备起跳躲避能量弹。'];
     const diner=room.find(g=>g.held&&g.extraHeld?.length);
-    if(diner)return ['armful-'+diner.id,diners[diner.kind]+'手里有 '+(1+diner.extraHeld.length)+' 份菜，击晕他能抢回来'];
+    if(diner)return ['armful-'+diner.id,diners[diner.kind]+'持有 '+(1+diner.extraHeld.length)+' 份食物，击晕后可取回。'];
     return null;
   }
   function syncCue(){
@@ -4732,14 +4732,14 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         const visible=!Number.isFinite(e.y)||Math.abs(e.y-s.player.y)<430;
         if(e.type==='preparedSupply'){
           sound(airDropRewards[e.kind].sound);
-          notice(e.kind==='bento'?'吃下备好的 67 便当，饱食 +22':'带来的护盾已开启，持续 8 秒','result',5,1.6);
+          notice(e.kind==='bento'?'已食用预购的 67 便当，恢复 22 点饱食度。':'预购护盾已启用，有效期为 8 秒。','result',5,1.6);
         }
         if(e.type==='floorEventWin'&&e.kind==='crate')sound(airDropRewards[e.reward].sound);
-        if(e.type==='latiaoRevive'){sound('rescueLand');notice('滚木辣条救了你！无敌 3 秒','result',8,2);}
-        if(e.type==='timeFreeze')notice('时间宝石生效，第 '+(e.floor+1)+' 层房客定住 5 秒','result',6,1.7);
+        if(e.type==='latiaoRevive'){sound('rescueLand');notice('滚木辣条已触发复活，获得 3 秒无敌时间。','result',8,2);}
+        if(e.type==='timeFreeze')notice('时间宝石已生效，第 '+(e.floor+1)+' 层房客被冻结 5 秒。','result',6,1.7);
         if(e.type==='floorWarpEnter')sound('portal');
-        if(e.type==='floorWarp')notice('传送到了第 '+(e.toFloor+1)+' 层','result',8,1.65);
-        if(e.type==='wardBlock'){impact(.12,1600,180,'bandpass');notice('护盾挡下了攻击','result',6,1.5);}
+        if(e.type==='floorWarp')notice('已传送至第 '+(e.toFloor+1)+' 层。','result',8,1.65);
+        if(e.type==='wardBlock'){impact(.12,1600,180,'bandpass');notice('护盾已抵挡本次攻击。','result',6,1.5);}
         if(e.type==='beer'){
           window.BeerCurrency?.bank(e);sound('beer');
           $('beer-collected').animate?.([{color:'#fff5bf',textShadow:'0 0 4px #ffcf68'},
@@ -4748,18 +4748,18 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         if(e.type==='heartPickup')sound('eat');
         if(e.type==='buddyJoin'){
           sound('buddyJoin');
-          notice(e.buddyNumber===2?'第二只小浣熊加入同行，带来了一个空背包':'小浣熊加入同行，三发击晕对手','result',6,2);
+          notice(e.buddyNumber===2?'第二只小浣熊已加入队伍，背包为空。':'小浣熊已加入队伍。命中同一目标三次可将其击晕。','result',6,2);
         }
         if(e.type==='buddyFire'&&visible)sound('buddyFire');
-        if(e.type==='buddyHurt'){sound('hit');notice('小浣熊受伤，生命 −1','hit',6);}
-        if(e.type==='buddyDown')notice('小浣熊倒在第 '+(e.floor+1)+' 层','hit',7,2.4);
-        if(e.type==='buddyEat')notice('MJ 吃下了背包里的食物','eat',2);
+        if(e.type==='buddyHurt'){sound('hit');notice('小浣熊受伤，生命值减少 1 点。','hit',6);}
+        if(e.type==='buddyDown')notice('小浣熊已在第 '+(e.floor+1)+' 层失去行动能力。','hit',7,2.4);
+        if(e.type==='buddyEat')notice('MJ 已食用小浣熊背包中的食物。','eat',2);
         if((e.type==='arrival'||e.type==='merge')&&e.y>=s.camera.top&&e.y<s.camera.top+s.camera.height)sound('delivery');
         if(visible&&['eat','hit','end','jump','smash','stun'].includes(e.type))sound(e.type);
         if(e.type==='dash')sound('dash',e.dir);
         if(e.type==='stun'){
-          const message=e.attack==='dash'?'撞晕了'+(diners[e.guestKind]||'房客')+'！':
-            e.attack==='rocket'?'小浣熊三发命中，击晕了对手':'踩晕了！趁现在护住食物';
+          const message=e.attack==='dash'?'冲刺已击晕'+(diners[e.guestKind]||'房客')+'。':
+            e.attack==='rocket'?'小浣熊三发命中，目标已被击晕。':'已踩晕房客，可继续护送餐台。';
           notice(message,'stun',3);
         }
         if(e.type==='rescue')tossed=true;
@@ -4767,17 +4767,17 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         if(e.type==='courseLand'&&e.y>=s.camera.top&&e.y<s.camera.top+s.camera.height)sound('courseLand');
         if(e.type==='courseChange'&&e.floor===s.player.floor){
           const diner=diners[e.guestKind]||'房客';
-          notice(e.toKind?diner+'吃完'+meals[e.fromKind]+'，留下'+meals[e.toKind]:diner+'把盘子也吃光了','result',4,1.55);
+          notice(e.toKind?diner+'已食用'+meals[e.fromKind]+'，留下'+meals[e.toKind]+'。':diner+'已食用盘子，未留下食物。','result',4,1.55);
         }
-        if(e.type==='hit')notice(e.source==='cannon'?'被能量弹击中，生命 −1':'被击中，生命 −1','hit',6);
+        if(e.type==='hit')notice(e.source==='cannon'?'遭能量弹击中，生命值减少 1 点。':'受到攻击，生命值减少 1 点。','hit',6);
         if(e.type==='eat'){
-          const effect=e.kind==='sludge'?'，饱食 +4':s.player.sated?'，吃饱了':'，饱食度上升';
-          notice('吃下'+(meals[e.kind]||'食物')+effect,'eat',e.kind==='sludge'?5:2);
+          const effect=e.kind==='sludge'?'，最多恢复 4 点饱食度。':s.player.sated?'，饱食度已达上限。':'，饱食度已提高。';
+          notice('已食用'+(meals[e.kind]||'食物')+effect,'eat',e.kind==='sludge'?5:2);
         }
-        if(e.type==='protect'&&Math.abs(e.floor-s.player.floor)<=1)notice('护住了餐台','protect',3);
+        if(e.type==='protect'&&Math.abs(e.floor-s.player.floor)<=1)notice('本层餐台护送成功。','protect',3);
         if(e.type==='snap'&&e.amount>0){
           snapUntil=s.time+.85;
-          notice('灭霸打了响指！'+e.amount+' 份菜消失，还剩 '+e.afterCount+' 份','snap',7,1.8);
+          notice('灭霸已发动响指。餐台损失 '+e.amount+' 份食物，剩余 '+e.afterCount+' 份。','snap',7,1.8);
         }
         if(specialSounds.has(e.type)&&Math.abs(e.floor-s.player.floor)<=1&&e.y>=s.camera.top&&e.y<s.camera.top+s.camera.height){
           sound(e.type);
@@ -4791,8 +4791,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       if(landed){
         sound('rescueLand');
         const group=s.events.filter(e=>e.type==='rescueLand'&&landed.time-e.time<=.22);
-        const subject=group.length>1?group.length+' 份菜':meals[landed.kind]||'这份菜';
-        notice(subject+'已送回餐台','result',5,1.35);
+        const subject=group.length>1?group.length+' 份食物':meals[landed.kind]||'食物';
+        notice(subject+'已送回餐台。','result',5,1.35);
       }
       lastEvent=s.eventId;
     }
@@ -4800,8 +4800,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   const specialSounds=new Set(['portal','portalLost','sauceSpoil','cannonFire','snap']);
   const encounterResults={
-    portalCatch:'截到了，菜已经吃下！',portalBreak:'施法中断，碰到掉下的菜就能收回',portalLost:'传送门合上了，菜也消失了',
-    sauceSpoil:'这份菜被浇成了黑巧酱糊糊',sauceBreak:'酱壶打翻了，碰到原菜就能收回'
+    portalCatch:'已截获并食用传送中的食物。',portalBreak:'传送已中断。接触掉落的食物可将其送回餐台。',portalLost:'传送门已关闭，食物已传离本层。',
+    sauceSpoil:'小丑已将食物变为黑巧酱糊糊。',sauceBreak:'酱壶已打翻。接触掉落的食物可将其送回餐台。'
   };
   async function start(){
     if(starting||(mode!=='title'&&mode!=='over'))return;
@@ -4823,9 +4823,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
     setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
     const openingControls=window.matchMedia('(pointer: coarse)').matches
-      ? '上滑起跳，下滑砸楼。收满 '+s.player.dashCost+' 杯扎啤可开启冲刺。'
-      : '↑ 起跳，↓ 砸楼。扎啤充满后按 Shift，再按 ← → 冲刺。';
-    notice(claimFailed?'本局未能领取补给，备货仍在商店。':openingControls,'start',claimFailed?5:0,3.1);
+      ? '向上滑动起跳，向下滑动击穿楼板。集齐 '+s.player.dashCost+' 杯扎啤可启用冲刺。'
+      : '按 ↑ 起跳，按 ↓ 击穿楼板。蓄能完成后，按 Shift 启用冲刺，再用 ← 或 → 选择方向。';
+    notice(claimFailed?'本局补给领取失败。已购补给仍保存在商店。':openingControls,'start',claimFailed?5:0,3.1);
   }
   function act(action){
     if(mode!=='play')return;
@@ -4833,14 +4833,14 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     unlockAudio();
     if(engine.act(s,action)&&action==='dash'){
       for(const touch of touches.values())touch.action=null;
-      const prompt=window.matchMedia('(pointer: coarse)').matches?'左右滑动冲刺':'按 ← → 冲刺';
+      const prompt=window.matchMedia('(pointer: coarse)').matches?'向左或向右滑动以冲刺':'按 ← 或 → 冲刺';
       notice(prompt,'action',4,1);
     }
     events();hud();
   }
   function finish(){
-    $('outcome').textContent=s.over==='hunger'?'饱食度耗尽了。':'生命耗尽了。';
-    $('tally').textContent='抵达 '+(s.maxFloor+1)+' 层　·　吃了 '+s.eaten+' 份　·　护饭 '+s.protectedStops+' 次　·　扎啤 +'+s.beer.collected;
+    $('outcome').textContent=s.over==='hunger'?'饱食度已耗尽。':'生命值已耗尽。';
+    $('tally').textContent='本局最深楼层 '+(s.maxFloor+1)+'　·　进食 '+s.eaten+' 份　·　成功护送 '+s.protectedStops+' 次　·　获得扎啤 '+s.beer.collected+' 杯';
     setMode('over');
   }
   function frame(t){
