@@ -35,6 +35,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 .storey strong{font:800 clamp(28px,4.3vh,41px)/1 "Bahnschrift Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.storey span{font-size:13px}
 .meters{flex:1;min-width:70px;max-width:205px;display:grid;gap:4px}.meter-line{font-size:12px;color:#d1ded5;display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.3}
 #hearts{letter-spacing:3px;color:#ff8069;height:18px;line-height:16px}#hearts i{font-style:normal;font-family:Arial,sans-serif;font-size:18px}#hearts .gone{color:#62706a}
+#hearts i{letter-spacing:0;display:inline-block;margin-inline-end:3px}
+#hearts i.half{background:linear-gradient(90deg,#ff8069 50%,#62706a 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
 #foodbar{width:clamp(30px,9vw,58px);height:7px;background:#101d21;border:1px solid #667a73;border-radius:2px;overflow:hidden}#foodbar i{display:block;background:#f2bf69;height:100%;transform-origin:left}#foodbar.low i{background:#ff8268}
 #full{font:700 12px/1 "Bahnschrift",sans-serif;color:#eee3c6}.next-tray{margin-left:auto;display:grid;justify-items:end;border-left:1px solid #5c6c61;padding-left:10px;white-space:nowrap}
 .next-tray span{color:#b3c7bd;font-size:12px}.next-tray strong{color:#ffd585;font:750 clamp(18px,3.0vh,26px)/1.2 "Bahnschrift",sans-serif;font-variant-numeric:tabular-nums}
@@ -73,10 +75,22 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 .status-strip .gear-icon{width:32px;height:32px;display:block;grid-row:1 / 3}
 .status-strip>span>span{font-size:12px;font-variant-numeric:tabular-nums;color:#e0e3d6}
 .status-strip>#digest-status{display:inline-flex;gap:5px}
+.status-strip>#hunger-status{display:inline-flex;gap:5px;color:#ffae99}
 @media(max-width:360px){.status-strip{column-gap:7px;padding-inline:6px}}
 #double-beer-status{color:#ffcf74}#latiao-status{color:#ffa38b}#gem-status{color:#9ae9b9}
 #ward-status{color:#b4e9e5}#digest-status{color:#ddc0e6}
-#dash{position:absolute;z-index:1;top:64%;right:max(9px,env(safe-area-inset-right));transform:translateY(-50%);
+.play-field{--control-level:clamp(40px,12%,82px)}
+.move-pad,#attack{position:absolute;bottom:var(--control-level);z-index:1}
+.move-pad{left:max(9px,env(safe-area-inset-left));display:flex;gap:4px}
+.play-key{display:grid;place-content:center;justify-items:center;touch-action:none;user-select:none;
+  border:1.5px solid #bdd0bd;border-radius:14px;background:#193235e8;color:#f5ead0;box-shadow:0 2px 0 #0e2426,0 3px 8px #09181955}
+.move-key{min-width:46px;height:50px;padding:8px}
+.move-key svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.play-key[data-held="true"],.play-key:active{background:#526d61;color:white}
+#attack{right:max(9px,env(safe-area-inset-right));width:62px;height:58px;gap:1px;border-color:#ffbc8e;
+  background:#4e3330f2;color:#fff1ce;font-size:13px;font-weight:800;line-height:1.05}
+#attack svg{width:31px;height:25px}#attack:active{background:#754838}
+#dash{position:absolute;z-index:1;bottom:calc(var(--control-level) + 66px);right:max(9px,env(safe-area-inset-right));
   display:grid;justify-items:center;align-content:center;gap:1px;width:62px;height:64px;padding:2px;
   border-radius:13px;border:2px solid #ffcf77;background:#f7ba56;color:#30281f;
   box-shadow:0 2px 0 #102621,0 2px 7px #0a141a78;touch-action:none;font-size:14px;font-weight:800;line-height:1.1}
@@ -656,7 +670,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       </div>
     </div>
     <div class="title-console">
-      <p>护送餐台逐层下降，踩晕房客并收回掉落的食物。</p>
+      <p>护送餐台逐层下降。近身挥动大红肠，远程攻击消耗饱食度。</p>
       <button type="button" id="start" class="title-play">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V4m10 6V4M5 12l7 7 7-7M5 18l7 7 7-7" transform="translate(1 -1) scale(.91)"/></svg>
         <span>开始游戏</span>
@@ -689,9 +703,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <span id="gem-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="timeGem" aria-hidden="true"></canvas><b>时间宝石</b><span id="gem-clock"></span></span>
       <span id="ward-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="shield" aria-hidden="true"></canvas><b>护盾</b><span id="ward-clock"></span></span>
       <span id="digest-status" hidden><b>消化速度 ×2</b><span id="digest-clock"></span></span>
+      <span id="hunger-status" hidden><b>饥饿</b><span id="hunger-clock"></span></span>
     </div>
     <div class="play-field" id="field">
-      <canvas id="world" role="img" aria-label="MJ 自动横向移动。向上滑动可起跳，向下滑动可砸穿楼板。启动冲刺后，左右滑动可撞晕房客。键盘支持方向键和 WASD，按 Shift 键启动冲刺。靠近餐台上的食物可进食，接触掉落的食物可将其送回餐台。"></canvas>
+      <canvas id="world" role="img" aria-label="按住方向键移动，向上滑动起跳，向下滑动砸楼。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘支持方向键及 WASD，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
         <strong id="floor-event-title"></strong>
@@ -699,6 +714,18 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         <div id="event-track" aria-hidden="true"><i></i></div>
       </div>
       <div id="feedback" class="feedback" role="status" hidden></div>
+      <div class="move-pad" role="group" aria-label="移动">
+        <button type="button" id="move-left" class="play-key move-key" aria-label="向左移动" aria-keyshortcuts="ArrowLeft A">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h13"/></svg>
+        </button>
+        <button type="button" id="move-right" class="play-key move-key" aria-label="向右移动" aria-keyshortcuts="ArrowRight D">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H4"/></svg>
+        </button>
+      </div>
+      <button type="button" id="attack" class="play-key" aria-keyshortcuts="J" aria-label="攻击">
+        <svg viewBox="0 0 32 26" aria-hidden="true"><path d="m4 22 3-5 2 4Zm18-14 3-5 1 4 4-1-3 4Z" fill="#ffcd91"/><path d="M7 16C11 16 15 10 18 6c3-4 9 0 7 4-3 6-9 12-16 13-4 .5-6-6-2-7Z" fill="#eb765f" stroke="#ffe0a9" stroke-width="1.4"/><path d="m11 16 3 2m2-7 3 2m1-7 3 2" fill="none" stroke="#934238" stroke-width="1.4"/></svg>
+        <span>攻击</span>
+      </button>
       <button type="button" id="dash" data-state="ready" aria-keyshortcuts="Shift" aria-label="冲刺技能" aria-describedby="dash-state">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4l6 6-6 6m8-12 6 6-6 6"/></svg>
         <span>冲刺</span><small id="dash-state">就绪</small>
@@ -775,7 +802,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const shopItems = [
     {kind:'bento', name:'67 便当', price:67, description:'饱食度首次降至上限的 40% 或以下时，自动恢复 22 点饱食度。'},
     {kind:'shield', name:'护盾', price:78, description:'首次进入有房客的楼层时启用，可在 8 秒内抵挡一次攻击。'},
-    {kind:'latiao', name:'滚木辣条', price:91, description:'生命值或饱食度耗尽时自动复活一次，并获得 3 秒无敌时间。'}
+    {kind:'latiao', name:'滚木辣条', price:91, description:'生命值耗尽时自动复活一次，并获得 3 秒无敌时间。'}
   ];
   const upgradePrices = [670,670,780,780,910,910];
   const upgrades = [
@@ -1013,8 +1040,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         if (reward.floor !== p.floor || p.hp >= maxHp || s.time - reward.start < .45) continue;
         if (!runtime.PlatformEngine.sweptContact(pos.x-oldX, pos.y-oldY, pos.x-p.x, pos.y-p.y,
           -26, 26, -59, 2)) continue;
-        p.hp = Math.min(maxHp, p.hp + 1);
-        note(s, 'heartPickup', pos.x, pos.y, {floor: p.floor, hp: p.hp});
+        const amount = Math.min(1, maxHp - p.hp);
+        p.hp += amount;
+        note(s, 'heartPickup', pos.x, pos.y, {floor: p.floor, hp: p.hp, amount});
       } else {
         const previous = rewardPosition(reward, previousTime);
         // If the resident was stunned on impact this frame, the cup was born
@@ -1096,7 +1124,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const e = s.events[i], age = s.time - e.time;
       if (age > .85) break;
       if (e.type !== 'beer' && e.type !== 'heartPickup') continue;
-      const label = e.type === 'beer' ? '扎啤 +' + (e.amount ?? 1) : '生命值 +1';
+      const label = (e.type === 'beer' ? '扎啤 +' : '生命值 +') + (e.amount ?? 1);
       c.save(); c.globalAlpha = Math.min(1, (.85 - age) * 4);
       c.font = '800 13px "Microsoft YaHei", sans-serif'; c.textAlign = 'center';
       c.lineWidth = 3; c.strokeStyle = '#263630'; c.fillStyle = e.type === 'beer' ? '#ffe19b' : '#ffb4ac';
@@ -1317,13 +1345,88 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   runtime.FloorEvents = {reset,update,smash,block,activateGem,applyReward};
 })();
 </script>
+<script>/* MJ's same-floor targeting, sausage swings and milk-and-sausage projectiles. */
+(() => {
+  'use strict';
+  const runtime = typeof window === 'undefined' ? globalThis : window;
+  const cost = 3, swingReach = 56;
+  const chest = guard => runtime.PlatformEngine.ground(guard.floor) -
+    (guard.kind === 'thanos' || guard.kind === 'hulk' ? 42 : 34);
+  const inReach = (p,g) => Math.abs(p.x-g.x) <= swingReach && Math.abs(p.y-36-chest(g)) <= 44;
+
+  function target(s) {
+    const p=s.player;
+    if (s.over || s.warp || p.phase==='smash') return null;
+    let best=null, bestRank=Infinity, bestDistance=Infinity;
+    for (const g of s.guards) {
+      if (g.floor!==p.floor || g.stun>0 || !runtime.PlatformEngine.isGuardVisible(s,g)) continue;
+      const rank=inReach(p,g)?0:(g.held||g.portal||g.sauce||g.mark)?1:2;
+      const distance=Math.hypot(g.x-p.x,chest(g)-(p.y-36));
+      if (rank<bestRank || (rank===bestRank && distance<bestDistance)) {
+        best=g; bestRank=rank; bestDistance=distance;
+      }
+    }
+    return best;
+  }
+
+  function attack(s,note,stun) {
+    const p=s.player;
+    if (s.time<p.attackReadyAt) return false;
+    const g=target(s);
+    if (!g) return false;
+    const melee=inReach(p,g);
+    if (!melee && p.full<cost) {
+      note(s,'noAmmo',p.x,p.y-36,{cost});
+      return false;
+    }
+    const dir=Math.sign(g.x-p.x)||p.dir;
+    p.attackMotion={kind:melee?'melee':'milk',dir,startedAt:s.time};
+    p.attackReadyAt=s.time+(melee ? .55 : .31);
+    if (melee) {
+      note(s,'sausageSwing',p.x,p.y-35,{dir,floor:p.floor,residentId:g.id});
+      stun(s,g,'sausage');
+    } else {
+      p.full-=cost;
+      const x=p.x+dir*16, y=p.y-36;
+      const dx=g.x-x, dy=chest(g)-y;
+      const duration=Math.max(.12,Math.hypot(dx,dy)/470);
+      const arc=Math.min(32,Math.abs(dx)*.12);
+      s.milkShots.push({x,y,startX:x,startY:y,vx:dx/duration,vy:(dy-4*arc)/duration,
+        arc,age:0,duration,dir,floor:p.floor,target:g});
+      note(s,'milkFire',x,y,{dir,floor:p.floor,residentId:g.id});
+    }
+    return true;
+  }
+
+  function advance(s,dt,hit) {
+    if (s.player.attackMotion && s.time-s.player.attackMotion.startedAt>.34) s.player.attackMotion=null;
+    if (!s.milkShots.length) return;
+    s.milkShots=s.milkShots.filter(shot=>{
+      const g=shot.target;
+      if (g.stun>0 || !s.guards.includes(g)) return false;
+      // Follow the marked diner in a shallow arc above the serving table.
+      shot.age+=dt;
+      const t=Math.min(1,shot.age/shot.duration);
+      const oldX=shot.x,oldY=shot.y,endY=chest(g);
+      shot.x=shot.startX+(g.x-shot.startX)*t;
+      shot.y=shot.startY+(endY-shot.startY)*t-4*shot.arc*t*(1-t);
+      shot.vx=(shot.x-oldX)/dt;shot.vy=(shot.y-oldY)/dt;
+      if (!runtime.PlatformEngine.sweptContact(oldX-g.x,oldY-endY,shot.x-g.x,shot.y-endY,-14,14,-15,17)) return true;
+      hit(s,g,'milk',shot.y);
+      return false;
+    });
+  }
+  runtime.PlatformCombat={target,attack,advance};
+})();
+</script>
 <script>/* MJ 饥饿站台. All positions are world pixels. Times are seconds. */
 (() => {
   'use strict';
   const HEIGHT = 150, HOLD = 2.75, TRAVEL = 1.05, STOP = HOLD + TRAVEL;
-  const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, PATROL = 99, MAX_HP = 3;
+  const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, MOVE_SPEED = 155, MAX_HP = 3;
   const DASH_DISTANCE = 252, DASH_DURATION = 0.27;
   const CHEW_TIME = 1.8, START_PHASE = HOLD + 0.08;
+  const HUNGER_THRESHOLD = .10, HUNGER_INTERVAL = 5;
   const runtime = typeof window === 'undefined' ? globalThis : window;
   const FIRST_BUDDY_MIN = 15, FIRST_BUDDY_MAX = 29; // Zero-based world floors.
   const SECOND_BUDDY_GAP = 4, SECOND_BUDDY_CHANCE = .20;
@@ -1462,22 +1565,70 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       tray.foods[0].wave <= g.seenWave && stillApproaching(s, tray, g.floor));
   }
 
-  function createRoommate(seed, floor, slot) {
-    // A room's layout must survive culling and re-entry through a portal.
+  function roomBits(seed, floor) {
     let bits = seed ^ Math.imul(floor, 0x9e3779b1);
     bits = Math.imul(bits ^ bits >>> 16, 0x21f0aaad);
     bits = Math.imul(bits ^ bits >>> 15, 0x735a2d97);
-    bits = (bits ^ bits >>> 15) >>> 0;
+    return (bits ^ bits >>> 15) >>> 0;
+  }
+
+  const ROOM_KINDS = ['dining', 'corridor', 'pantry'];
+  const MELEE_RESIDENTS = ['hulk','thanos','joker'];
+  const OCCUPIED_INDEX = [-1,0,1,-1,2,3,4,-1];
+
+  function nativePair(bits) {
     const first = bits % RESIDENTS.length;
     const second = (first + 1 + (bits >>> 8) % (RESIDENTS.length - 1)) % RESIDENTS.length;
-    const kind = RESIDENTS[slot === 0 ? first : second];
+    return [RESIDENTS[first], RESIDENTS[second]];
+  }
+
+  function roomBag(seed, group) {
+    const bits = roomBits(seed, -group-1);
+    let first = bits % 3;
+    if (group === 0) {
+      const pair = nativePair(roomBits(seed,1));
+      first = pair.includes('ironman') ? 1 : pair.includes('strange') ? 2 : 0;
+    }
+    const direction = bits & 256 ? 1 : 2;
+    return [first, (first + direction) % 3, (first + 2*direction) % 3];
+  }
+
+  function roomLayout(seed, floor) {
+    const index = OCCUPIED_INDEX[floor % 8];
+    if (index < 0 || floor < 1) return {kind:'quiet'};
+    const ordinal = Math.floor(floor / 8)*5 + index;
+    const group = Math.floor(ordinal/3), bag = roomBag(seed,group);
+    // Only the first two entries may switch: the preceding bag's last entry
+    // is therefore reproducible even if a portal skips many floors.
+    if (group && bag[0] === roomBag(seed,group-1)[2]) [bag[0],bag[1]] = [bag[1],bag[0]];
+    const bits = roomBits(seed,floor);
+    const kind = ROOM_KINDS[bag[ordinal % 3]];
+    let stationSlot = bits >>> 30 & 1;
+    if (floor === 1 && kind !== 'dining') {
+      stationSlot = nativePair(bits).indexOf(kind === 'corridor' ? 'ironman' : 'strange');
+    }
+    return {kind,stationSlot,bits};
+  }
+
+  function createRoommate(seed, floor, slot) {
+    const {kind:roomKind,stationSlot,bits} = roomLayout(seed,floor);
+    const station = slot === stationSlot;
+    let kind;
+    if (floor === 1) kind = nativePair(bits)[slot];
+    else if (station && roomKind !== 'dining') kind = roomKind === 'corridor' ? 'ironman' : 'strange';
+    else {
+      const primary = bits % MELEE_RESIDENTS.length;
+      const index = station ? primary : (primary + 1 + ((bits >>> 9) & 1)) % MELEE_RESIDENTS.length;
+      kind = MELEE_RESIDENTS[index];
+    }
     const left = slot === 0;
     const offset = kind === 'ironman' ? 48 + ((bits >>> 26) % 19) :
-      91 + ((bits >>> (left ? 12 : 20)) % 71);
+      kind === 'strange' && floor > 1 ? 113 + ((bits >>> 24) % 34) : 91 + ((bits >>> (left ? 12 : 20)) % 71);
     const homeX = left ? offset : 420 - offset;
     const dir = left ? 1 : -1;
-    return {id:floor*2+slot, floor, slot, kind, x:homeX, homeX, dir, facing:dir, mealTargetX:null,
-      walkPhase:0, stride:0, walking:false, stun:0, companionHits:0, held:null, extraHeld:[], windup:0,
+    const pursuer = roomKind === 'pantry' ? kind !== 'strange' : roomKind === 'dining' && !station;
+    return {id:floor*2+slot, floor, slot, kind, pursuer, chasing:false, x:homeX, homeX, dir, facing:dir, mealTargetX:null,
+      walkPhase:0, stride:0, walking:false, stun:0, stunProgress:0, companionHits:0, held:null, extraHeld:[], windup:0,
       chewing:0, chewDuration:CHEW_TIME, cooldown:0, swipe:0, portalUsed:false, portal:null, mark:null,
       sauceUsed:false, sauce:null, charge:null, seenWave:0, blockedThrough:0, witnessAt:null};
   }
@@ -1519,11 +1670,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       over: null, warp: null, maxFloor: 0, eaten: 0, stuns: 0, protectedStops: 0, eventId: 0,
       route: {elapsed: START_PHASE}, roomSeed,
       events: [], trays: [], guards: [], bolts: [], drops: [], returns: [], smashed: [],
-      companionShots: [], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
-      player: {x: 106, y: ground(0), dir: 1, walking: false, walkTime: 0,
+      companionShots: [], milkShots:[], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
+      player: {x: 106, y: ground(0), dir: 1, moveDir:0, walking: false, walkTime: 0,
         dash: null, dashTrail: 0, queuedDash: 0, dashSkillUntil: 0,
-        dashCharge:0, dashCost:stats.dashCost, dashDuration:stats.dashDuration,
-        floor: 0, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full,
+        dashCharge:0, dashCost:stats.dashCost, dashDuration:stats.dashDuration, attackReadyAt:0, attackMotion:null,
+        floor: 0, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full, hungerClock:0,
         phase: 'run', invul: 0, sated: false, vy: 0, eatDelay: 0, smashDelay: 0,
         headMotion: null, landedAt: null, impactSpeed: 0, digestionUntil: 0}};
     // Start with the first shipment just leaving the player's upper gallery.
@@ -1579,22 +1730,23 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     return clamp(d.startX + d.dir * DASH_DISTANCE * u * (1.35 - .35 * u), 26, 394);
   }
 
-  function reflectedX(x) {
-    const width = 394 - 26, cycle = 2 * width;
-    const offset = ((x - 26) % cycle + cycle) % cycle;
-    return 26 + Math.min(offset, cycle - offset);
+  function setMove(s,dir) {
+    const p=s.player;
+    p.moveDir=(!s.over && !s.warp && (dir===-1 || dir===1)) ? dir : 0;
+    if (!p.moveDir) p.walking=false;
   }
 
   function predictPlayerX(s, seconds) {
     const p = s.player, skillTime = Math.min(dashSkillRemaining(s), seconds);
     const x = p.dash && skillTime > 0 ? dashX(p.dash, skillTime) : p.x;
-    const patrolTime = seconds - skillTime;
-    return reflectedX(x + p.dir * PATROL * patrolTime);
+    const walkTime = seconds - skillTime;
+    return clamp(x + p.moveDir * MOVE_SPEED * walkTime,26,394);
   }
 
   function act(s, action) {
     const p = s.player;
     if (s.over || s.warp) return false;
+    if (action === 'attack') return runtime.PlatformCombat?.attack(s,note,stunGuard) ?? false;
     if (action === 'dash') {
       if (p.dashCharge < p.dashCost || dashSkillRemaining(s) > 0) return false;
       p.dashCharge = 0;
@@ -1646,6 +1798,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       s.latiaoReady = false;
       p.hp = Math.max(1, p.hp);
       p.full = Math.max(35, p.full);
+      p.hungerClock = 0;
       p.invul = Math.max(3, p.invul);
       note(s, 'latiaoRevive', p.x, p.y - 36, {floor:p.floor, why, hp:p.hp, full:p.full});
       return;
@@ -1723,7 +1876,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     witness(s, g);
     g.blockedThrough = Math.max(g.blockedThrough, g.seenWave);
     s.stuns++;
-    g.stun = 9; g.companionHits = 0; g.windup = 0; g.swipe = 0; g.mark = null; g.charge = null;
+    g.stun = 9; g.stunProgress = 0; g.companionHits = 0; g.windup = 0; g.swipe = 0; g.mark = null; g.charge = null;
     note(s, 'stun', g.x, base - 54, {floor: g.floor, residentId:g.id, guestKind:g.kind, attack});
     runtime.BeerCurrency?.dropOnStun(s, g, note);
     if (g.portal) {
@@ -1769,7 +1922,6 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       runtime.FloorEvents.applyReward(s, 'bento', note);
       note(s, 'preparedSupply', p.x, p.y - 38, {floor:p.floor, kind:'bento'});
     }
-    if (p.full <= 0) {lose(s, 'hunger'); return;}
     if (p.phase === 'smash') {
       // Lock horizontally to the chosen spot until impact.
       p.vy += 720 * dt; p.y += p.vy * dt;
@@ -1788,11 +1940,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       dash.elapsed += dt;
       p.dashTrail = 1;
       if (dash.elapsed >= dash.duration || p.x === 26 || p.x === 394) p.dash = null;
-    } else if (!skillActive && pace > 0) {
-      const next = p.x + p.dir * PATROL * dt * pace;
-      p.x = (next < 26 || next > 394) ? reflectedX(next) : next;
-      if (next <= 26) p.dir = 1;
-      if (next >= 394) p.dir = -1;
+    } else if (!skillActive && pace > 0 && p.moveDir) {
+      p.dir = p.moveDir;
+      p.x = clamp(p.x + p.moveDir * MOVE_SPEED * dt * pace,26,394);
     }
     if (p.phase === 'run' && p.x !== oldX) {
       p.walking = true;
@@ -1843,8 +1993,13 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         continue;
       }
       if (s.route.floor !== g.floor || !s.route.serving) g.mealTargetX = null;
+      const level = !s.warp && p.floor === g.floor && p.phase !== 'smash';
       const stopped = g.stun > 0 || g.windup > 0 || g.portal || g.sauce;
-      if (g.kind !== 'ironman') patrol(g, dt, stopped ? 0 : g.held ? 0.22 : 1);
+      const mealHere = s.route.floor === g.floor && s.route.serving && s.routeTray.foods.length > 0;
+      g.chasing = level && p.invul <= 0 && !stopped && !g.held && g.kind !== 'ironman' &&
+        (g.pursuer || !mealHere || near(g.x,p.x,82));
+      if (g.chasing) pursuePlayer(g,p.x,dt);
+      else if (g.kind !== 'ironman') patrol(g,dt,stopped ? 0 : g.held ? .22 : 1);
       g.cooldown = Math.max(0, g.cooldown - dt);
       g.swipe = Math.max(0, g.swipe - dt);
       if (g.stun > 0) {
@@ -1875,36 +2030,49 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
           g.chewing = g.held ? g.chewDuration : 0;
         }
       }
-      const level = !s.warp && p.floor === g.floor && p.phase !== 'smash';
-      const snap = g.kind === 'thanos';
-      const low = level && p.y > ground(g.floor) - (snap ? 39 : 31);
-      const inReach = low && near(p.x, g.x, snap ? 89 : 73);
+      const low = level && p.y > ground(g.floor) - 31;
+      const inReach = low && near(p.x, g.x, 69);
       const buddy = s.companion;
-      const buddyInReach = !s.warp && !snap && buddy.status === 'active' && buddy.invul <= 0 && buddy.floor === g.floor &&
+      const buddyInReach = !s.warp && buddy.status === 'active' && buddy.invul <= 0 && buddy.floor === g.floor &&
         near(buddy.y, ground(g.floor), 25) && near(buddy.x, g.x, 63);
       if (g.windup > 0) {
         g.windup = Math.max(0, g.windup - dt);
         if (g.windup === 0) {
-          g.swipe = snap ? 0.32 : 0.23; g.cooldown = snap ? 4.2 : 2.6;
-          if (snap && g.mark) {
+          g.swipe = g.mark ? 0.32 : 0.23; g.cooldown = g.mark ? 4.2 : 1.85;
+          if (g.mark) {
             g.mark = null;
             if (!s.warp && p.floor === g.floor) snapFood(s, g);
-          } else if (!snap) {
+          } else {
             if (buddyInReach) hurtBuddy(s, g.kind);
             if (inReach && p.invul <= 0) hurt(s, g.x, g.kind);
             if (s.over) return;
           }
         }
-      } else if (g.cooldown <= 0 && (buddyInReach || (inReach && (snap ?
-        s.trays.reduce((sum, tray) => sum + tray.foods.length, 0) >= 2 : p.invul <= 0)))) {
-        g.windup = snap ? 0.78 : 0.57;
+      } else if (g.cooldown <= 0) {
+        const snap = g.kind === 'thanos' && level && near(p.x,g.x,89) &&
+          s.trays.reduce((sum,tray) => sum + tray.foods.length,0) >= 2;
+        if (!snap && !buddyInReach && !(inReach && p.invul <= 0)) continue;
+        // Give one readable close-range cue at a time while both roommates flank MJ.
+        if (!snap && s.guards.some(other => other !== g && other.floor === g.floor && other.windup > 0 && !other.mark)) continue;
+        if (!snap) g.facing = g.dir = (inReach ? p.x : buddy.x) < g.x ? -1 : 1;
+        g.windup = snap ? 0.78 : 0.50;
         if (snap) {
           g.mark = {startedAt: s.time, until: s.time + g.windup};
         }
-        note(s, 'warn', g.x, ground(g.floor) - 70, snap ?
-          {floor: g.floor, kind: g.kind, line: '击晕灭霸可阻止响指。'} : {floor: g.floor, kind: g.kind});
+        const warning = {floor:g.floor,kind:g.kind,residentId:g.id};
+        if (snap) warning.line = '击晕灭霸可阻止响指。';
+        note(s,'warn',g.x,ground(g.floor)-70,warning);
       }
     }
+  }
+
+  function pursuePlayer(g, target, dt) {
+    const gap = target - g.x;
+    const distance = Math.min(Math.max(0,Math.abs(gap) - 42), (isTall(g) ? 108 : 137)*dt);
+    if (gap) g.facing = g.dir = Math.sign(gap);
+    g.x += g.dir * distance;
+    g.walking = distance > 0; g.stride = g.walking ? 1.22 : 0;
+    g.walkPhase = (g.walkPhase + distance/7.5) % (2*Math.PI);
   }
 
   function patrol(actor, dt, stride) {
@@ -1925,10 +2093,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (runtime.FloorEvents?.block(s, source, note)) return;
     const p = s.player;
     if (p.dash) cancelMove(s);
-    p.hp--; p.invul = 1.9; p.dir = p.x < x ? -1 : 1;
+    p.hp = Math.max(0, p.hp - 1); p.invul = 1.9; p.dir = p.x < x ? -1 : 1;
     p.x = clamp(p.x + p.dir * 13, 26, 394);
     note(s, 'hit', p.x, p.y - 28, {source, floor: p.floor});
-    if (!p.hp) lose(s, 'hp');
+    if (p.hp <= 0) lose(s, 'hp');
   }
 
   function updateCannon(s, g) {
@@ -1939,8 +2107,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
     if (!g.charge) {
       if (g.cooldown > 0) return;
-      const dir = g.facing;
-      g.charge = {floor: g.floor, residentId:g.id, x: g.x + 26*dir, y, toX: dir>0 ? 400 : 20, dir,
+      const here = !s.warp && s.player.floor === g.floor;
+      const gap = s.player.x - g.x;
+      const dir = here && gap ? Math.sign(gap) : (g.homeX < 210 ? 1 : -1);
+      g.facing = dir;
+      const muzzle = here ? Math.min(26,Math.abs(gap)) : 26;
+      g.charge = {floor: g.floor, residentId:g.id, x: g.x + muzzle*dir, y, toX: dir>0 ? 416 : 4, dir,
         startedAt: s.time, until: s.time + 0.9};
       note(s, 'cannonWarn', g.charge.x, y, {...g.charge, kind: g.kind});
       return;
@@ -2341,6 +2513,15 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     b.dir = b.facing;
   }
 
+  function rangedHit(s,g,source,y) {
+    const buddy=source==='rocket';
+    g.stunProgress=Math.min(12,(g.stunProgress||0)+(buddy?3:4));
+    if (buddy) g.companionHits=(g.companionHits||0)+1;
+    note(s,buddy?'buddyHit':'milkHit',g.x,y,{floor:g.floor,kind:g.kind,residentId:g.id,
+      hits:buddy?g.companionHits:undefined,progress:g.stunProgress});
+    if (g.stunProgress===12) stunGuard(s,g,source);
+  }
+
   function shootBuddy(s, dt) {
     const b = s.companion;
     if (!s.warp && b.status === 'active' && s.time - b.shotAt >= 0.76 && near(b.y, ground(b.floor), 7)) {
@@ -2361,9 +2542,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       if (g.x < Math.min(oldX, shot.x) - 15 || g.x > Math.max(oldX, shot.x) + 15) {
         return shot.x >= 0 && shot.x <= 420;
       }
-      const hits = ++g.companionHits;
-      note(s, 'buddyHit', g.x, shot.y, {floor: g.floor, kind: g.kind, hits, residentId:g.id});
-      if (hits === 3) stunGuard(s, g, 'rocket');
+      rangedHit(s,g,'rocket',shot.y);
       return false;
     });
   }
@@ -2394,6 +2573,22 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       who: 'player', buddyNumber:b.number, amount: b.bag.length});
   }
 
+  function hungerCountdown(s) {
+    const p = s.player;
+    return p.full > p.maxFull * HUNGER_THRESHOLD ? null : Math.max(1, Math.ceil(HUNGER_INTERVAL - p.hungerClock - 1e-8));
+  }
+
+  function updateHunger(s, dt) {
+    const p = s.player;
+    if (p.full > p.maxFull * HUNGER_THRESHOLD) {p.hungerClock = 0; return;}
+    p.hungerClock += dt;
+    if (p.hungerClock + 1e-8 < HUNGER_INTERVAL) return;
+    p.hungerClock = Math.max(0, p.hungerClock - HUNGER_INTERVAL);
+    p.hp = Math.max(0, p.hp - .5);
+    note(s, 'hungerHit', p.x, p.y - 28, {floor:p.floor});
+    if (p.hp <= 0) lose(s, 'hunger');
+  }
+
   function tick(s, dt) {
     s.time += dt;
     s.nextDelivery = FIRST_DISPATCH + (s.wave - 1) * PERIOD - s.time;
@@ -2421,6 +2616,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (!wasWarping) runtime.BeerCurrency?.collect(s, oldPX, oldPY, oldFloor, dt, note, s.player.maxHp);
     advanceCamera(s, dt);
     moveBuddy(s, dt);
+    runtime.PlatformCombat?.advance(s,dt,rangedHit);
     shootBuddy(s, dt);
     updateGuards(s, dt);
     if (s.over) return;
@@ -2451,6 +2647,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const incoming = s.trays.find(t => t.role === 'supply');
     s.nextArrival = incoming ? Math.max(0, incoming.catchAt - s.time) : s.nextDelivery + CATCH_TIME;
     runtime.FloorEvents?.update(s, dt, note, oldPX, oldPY, warpUp);
+    if (!wasWarping && !s.warp && !s.over) updateHunger(s, dt);
   }
 
   function step(s, dt) {
@@ -2464,8 +2661,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   runtime.PlatformEngine =
-    {create, step, act, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes,
-      setViewport, isGuardVisible, sweptContact};
+    {create, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
+      setViewport, isGuardVisible, sweptContact, hungerCountdown};
 })();
 </script>
 <script>/* Hand-drawn residents of the dining shaft. World coordinates use feet at y=0. */
@@ -3242,6 +3439,108 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   window.FloorEventArt={room,overlay,shield,mark,portals,frozen,drawRewardIcon};
 })();
 </script>
+<script>/* Wall fittings are part of the backdrop; all playable space remains unobstructed. */
+(() => {
+  'use strict';
+  const tiles = new Map();
+  const rooms = {
+    dining: ['双侧取餐厅','#e7be88','#524335'],
+    corridor: ['钢铁侠走廊','#b6deea','#2d4955'],
+    pantry: ['奇异大专备餐间','#e8c096','#554638']
+  };
+
+  function line(c, x, y, xx, yy, color, width) {
+    c.strokeStyle=color; c.lineWidth=width;
+    c.beginPath(); c.moveTo(x,y); c.lineTo(xx,yy); c.stroke();
+  }
+  function box(c,x,y,w,h,color) {
+    c.fillStyle=color; c.fillRect(x,y,w,h);
+  }
+  function circle(c,x,y,r,color) {
+    c.beginPath(); c.arc(x,y,r,0,2*Math.PI); c.fillStyle=color; c.fill();
+  }
+  function mirror(c,slot) {
+    if (slot) {c.translate(420,0); c.scale(-1,1);}
+  }
+
+  function hatch(c) {
+    box(c,30,64,71,45,'#34494b'); box(c,34,68,63,34,'#24373a');
+    box(c,36,70,59,14,'#665c4a');
+    for(let i=0;i<7;i++) box(c,34+9*i,62,9,8,i%2 ? '#a27053' : '#d3b58a');
+    for(let i=0;i<3;i++){
+      c.fillStyle='#c7b99b'; c.beginPath(); c.ellipse(55,98-2*i,11,2,0,0,Math.PI*2); c.fill();
+    }
+    box(c,73,88,11,11,'#81918a'); box(c,71,87,15,2,'#a1aaa0');
+    box(c,28,103,77,4,'#c2a77b'); box(c,31,107,71,4,'#63574a');
+  }
+
+  function corridor(c,slot) {
+    mirror(c,slot);
+    // Power couplings and the copper bus terminate at the gunner's wall station.
+    line(c,29,55,29,17,'#345761',7); line(c,29,17,91,17,'#345761',7);
+    line(c,29,55,29,17,'#85babe',2); line(c,29,17,91,17,'#85babe',2);
+    box(c,26,65,68,40,'#243f4d'); box(c,29,68,62,34,'#47606c');
+    for(let i=0;i<3;i++){
+      const x=40+18*i;
+      box(c,x-4,74,8,20,'#253f4b'); box(c,x-2,77,4,12,'#a6d9d5');
+    }
+    box(c,24,105,71,3,'#8fa7a2');
+    for(let i=0;i<3;i++) {
+      const x=327+14*i;
+      line(c,x,87,x+7,80,'#8dabaf',3); line(c,x+7,80,x,73,'#8dabaf',3);
+    }
+  }
+
+  function pantry(c,slot) {
+    mirror(c,slot);
+    box(c,28,63,72,45,'#374b45'); box(c,31,66,66,37,'#4c5446');
+    line(c,34,77,94,77,'#9b825f',2);
+    for(let i=0;i<4;i++) {
+      const x=41+i*15, h=9+(i%3)*3;
+      box(c,x-2,98-h-3,4,4,'#bba380');
+      box(c,x-4,98-h,8,h,['#7e9487','#a18066','#8f9e88','#af956c'][i]);
+      box(c,x-3,96-h,1,h-3,'#c0baa0');
+    }
+    box(c,26,102,75,4,'#aa9778');
+    // A brass armillary hangs on the opposite wall, well above the entry portals.
+    line(c,350,30,350,64,'#a89978',1.8);
+    c.strokeStyle='#bea27a'; c.lineWidth=1.6;
+    for(const tilt of [-.6,.6]) {
+      c.beginPath(); c.ellipse(350,80,18,8,tilt,0,Math.PI*2); c.stroke();
+    }
+    circle(c,350,80,3.5,'#d9b888');
+  }
+
+  function makeTile(kind,slot) {
+    const canvas=document.createElement('canvas');
+    canvas.width=840; canvas.height=260;
+    const c=canvas.getContext('2d'); c.scale(2,2);
+    c.save();
+    if(kind==='dining'){
+      hatch(c); mirror(c,1); hatch(c);
+    } else if(kind==='corridor') corridor(c,slot);
+    else pantry(c,slot);
+    c.restore();
+    const [name,ink,back] = rooms[kind];
+    const w=kind==='pantry' ? 88 : 74, x=210-w/2;
+    box(c,x-1,7,w+2,18,'#233637'); box(c,x,8,w,15,back);
+    line(c,x,8,x+w,8,ink,1);
+    circle(c,x+4.5,15,1,ink); circle(c,x+w-4.5,15,1,ink);
+    c.fillStyle=ink; c.font='bold 10px "Microsoft YaHei", sans-serif';
+    c.textAlign='center'; c.textBaseline='middle'; c.fillText(name,210,15.8);
+    return canvas;
+  }
+
+  function draw(c,seed,floor,y) {
+    const layout=window.PlatformEngine.roomLayout(seed,floor);
+    if (layout.kind==='quiet') return;
+    const key=layout.kind+(layout.kind==='dining' ? '' : layout.stationSlot);
+    if (!tiles.has(key)) tiles.set(key,makeTile(layout.kind,layout.stationSlot));
+    c.drawImage(tiles.get(key),0,y-132,420,130);
+  }
+  window.PlatformRoomArt={draw};
+})();
+</script>
 <script>/* Original vector artwork for the 67 dining lift. Coordinates use a 420-unit stage. */
 (function () {
   'use strict';
@@ -3411,8 +3710,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
     c.restore();
   }
-  function floorDecor(c,i,y,damage){
+  function floorDecor(c,i,y,damage,seed){
     c.drawImage(wallRoom((i%4+4)%4,2),0,y-FLOOR+12,W,FLOOR);
+    window.PlatformRoomArt?.draw(c,seed,i,y);
     // The stamped level is visible alongside the shaft even when the car is full.
     const value=String(i+1).padStart(2,'0');
     box(c,27,y-95,45,23,'#18353a');box(c,27,y-95,45,1.5,'#ac9c77');
@@ -3432,7 +3732,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const first=Math.max(0,Math.floor((top-108)/FLOOR));
     const last=Math.max(1,Math.ceil((top+height-108)/FLOOR)+1);
     box(c,0,top,W,height,'#19383e');
-    for(let f=first;f<=last;f++)floorDecor(c,f,physicalGround(f),s.smashed);
+    for(let f=first;f<=last;f++)floorDecor(c,f,physicalGround(f),s.smashed,s.roomSeed);
     // Ceiling over the initial floor.
     if(top < -29){
       box(c,0,top,420,-29-top,gradient(c,0,top,0,-29,[[0,'#143239'],[1,'#365352']]));
@@ -3493,6 +3793,39 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     outline(c,'M-4 -1 Q0 -3 4 -.5 L4.1 6 Q7 8 6 11.5 Q5 16 0 15.8 Q-6 15 -6 10.5 L-4 6Z',near?'#e65258':'#ad424e','#24313c',1.45);
     outline(c,'M-3 6 Q1 7 4 5 M1 12.5 L3 13',null,near?'#a33d4c':'#853c48',.8);
     c.restore();
+  }
+
+  function attackingArm(c,motion,age){
+    const u=Math.min(1,age/.28),melee=motion.kind==='melee';
+    const extend=Math.sin(Math.PI*u),handX=22+8*extend,handY=-40-3*extend;
+    c.save();c.lineJoin='round';c.lineCap='round';
+    for(const [color,width] of [[ink,10],['#d95158',7.3]]){
+      c.beginPath();c.moveTo(-16,-47);c.quadraticCurveTo(-10,-28,3,-33);c.lineTo(handX,handY);
+      c.strokeStyle=color;c.lineWidth=width;c.stroke();
+    }
+    line(c,2,-34,13,-37,'#547baa',5);
+    c.translate(handX,handY);
+    if(melee){
+      const angle=-1.65+2.13*(1-Math.pow(1-u,2));
+      if(u>.13&&u<.84){
+        c.save();c.globalAlpha=.62*extend;
+        for(const [radius,width] of [[38,2],[46,1.25]]){
+          c.beginPath();c.arc(0,0,radius,angle-.87,angle-.12);c.lineWidth=width;c.strokeStyle='#ffe9ad';c.stroke();
+        }
+        c.restore();
+      }
+      c.rotate(angle);
+      outline(c,'M1 -1 L-5 -5 -4 3Z M40 -7 L47 -12 46 -5 49 -3 41 -4Z','#f3b373',ink,1.2);
+      outline(c,'M0 -3 Q4 -9 13 -7 C23 -5 29 -7 35 -10 Q41 -12 43 -7 Q46 -2 39 2 C30 8 17 10 6 7 Q-2 5 0 -3Z',
+        gradient(c,0,-9,2,9,[[0,'#ffb28a'],[.32,'#ef7763'],[.72,'#cb4f49'],[1,'#813e40']]),'#562f36',1.5);
+      outline(c,'M7 -4 Q10 -5 14 -4 M29 -5 Q34 -6 37 -8',null,'#ffd6b0',1.2);
+      outline(c,'M11 0 Q13 3 14 4 M20 -1 Q22 2 23 4 M29 -2 Q32 0 32 2',null,'#9e4140',1.3);
+    }else if(u<.63){
+      c.save();c.globalAlpha=1-u/.63;
+      outline(c,'M3 -3 Q12 -4 16 -7 Q14 -4 10 0 L17 2 8 3 4 6Z','#fff5db','#8d8b77',.75);c.restore();
+    }
+    ellipse(c,0,0,5.4,4.5,'#e35b5d',ink,1.3);
+    line(c,-2,-1,2,-2,'#ff9b86',1.2);c.restore();
   }
 
   const suitContour='M-8 -58 C-20 -57 -27 -47 -31 -33 C-35 -21 -30 -14 -24 -12 C-13 -7 8 -7 21 -11 C31 -14 35 -22 32 -33 C29 -45 21 -55 10 -58Z';
@@ -3599,7 +3932,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     c.restore();
   }
   function mj(c,x,y,dir,scale,t,pose='run',actor={}){
-    c.save();c.translate(x,y);c.scale((dir||1)*scale,scale);
+    const motion=actor.attackMotion,attackAge=motion?t-motion.startedAt:Infinity;
+    const attacking=attackAge>=0&&attackAge<.28;
+    c.save();c.translate(x,y);c.scale((attacking?motion.dir:dir||1)*scale,scale);
     const dash=actor.dash;
     // One forceful stride through a dash, independent of the distance travelled.
     const walkTime=dash?(.12+1.08*dash.elapsed/dash.duration)/runCadence:actor.walkTime??t;
@@ -3626,7 +3961,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     };
     cloth.sway-=4*drive;cloth.spread+=.08*drive;
     mjArm(c,false,cycle*stride,poseName,-falling,impact);mjTorso(c,cloth);
-    mjArm(c,true,cycle*stride,poseName,-falling,impact);
+    if(attacking)attackingArm(c,motion,attackAge);
+    else mjArm(c,true,cycle*stride,poseName,-falling,impact);
     mjMask(c,slam?.24:air?.12*falling-.02:-.06+.086*Math.sin(phase+.4)*stride+.15*impact,
       slam?2.0:air?1.3:1.35+.90*cycle*stride);
     c.restore();
@@ -3951,11 +4287,39 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     for(let j=0;j<10;j++){const a=angle+j*Math.PI/5,rr=j%2?r*.42:r;const xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;if(!j)c.moveTo(xx,yy);else c.lineTo(xx,yy);}
     c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='#735034';c.lineWidth=.8;c.stroke();
   }
-  function guardStatus(c,g,base,t) {
+  function meleeWarning(c,g,base){
+    if(!g.windup||g.mark||g.stun>0)return;
+    const charge=Math.min(1,Math.max(0,1-g.windup/.5));
+    c.save();c.translate(g.x,base-2);
+    const left=Math.max(-69,3-g.x),right=Math.min(69,W-3-g.x);
+    box(c,left,-4,right-left,4,'#431d236e');
+    box(c,left,-2,right-left,2,'#ff8c6c');
+    box(c,left+2,-4,(right-left-4)*charge,1.5,'#ffebbf');
+    for(const edge of [left,right])line(c,edge,0,edge,-6,'#ffc49b',1.5);
+    c.restore();
+  }
+  function guardStatus(c,g,base,t,targeted,swipe) {
     const z=g.kind==='hulk'||g.kind==='thanos'?80:67;
-    if(g.companionHits>0&&g.stun<=0){
-      const y=base-z+(g.windup>0?15:0);
-      for(let i=0;i<3;i++)ellipse(c,g.x+(i-1)*7,y,2.8,2.8,i<g.companionHits?'#ffca68':'#3b4b45','#ded0a5',.75);
+    if(targeted){
+      c.save();c.translate(g.x,base-z+27);
+      const halfWidth=z===80?29:23;
+      for(const side of [-1,1]){
+        c.save();c.scale(side,1);c.translate(halfWidth,0);
+        const bracket='M-3 -9H1Q4 -9 4 -6V-3M4 3V6Q4 9 1 9H-3';
+        outline(c,bracket,null,'#324843',3.1);outline(c,bracket,null,'#fff0a1',1.45);c.restore();
+      }
+      c.restore();
+    }
+    if(g.stunProgress>0&&g.stun<=0){
+      const y=base-z-(g.windup>0?17:4);
+      box(c,g.x-14,y,28,5,'#203735');
+      box(c,g.x-13,y+1,26*g.stunProgress/12,3,'#ffd275');
+    }
+    if(swipe){
+      const u=1-g.swipe/.23;
+      c.save();c.translate(g.x,base-8);c.scale(g.facing||1,1);c.globalAlpha=.8*Math.sin(u*Math.PI);
+      outline(c,'M16 -24 Q43 -33 61 -5 Q43 -22 18 -18Z','#ffb089');
+      outline(c,'M34 -27 Q53 -25 65 -8',null,'#fff0b1',1.35);c.restore();
     }
     if(g.stun>0){
       c.save();c.strokeStyle='#ffdc82';c.lineWidth=1;c.beginPath();c.ellipse(g.x,base-z,18,4,-.15,.2,5.8);c.stroke();
@@ -3964,6 +4328,28 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       c.save();c.translate(g.x,base-z);const sc=1+.12*Math.sin(t*23);c.scale(sc,sc);
       outline(c,'M0 -10 L9 5 Q9 7 7 7H-7Q-10 7 -9 5Z','#f37248','#532e30',1.5);
       label(c,'!',0,5,13,'#fff2c7','center',950);c.restore();
+    }
+  }
+  function milkEffects(c,s){
+    for(const shot of s.milkShots||[]){
+      c.save();c.translate(shot.x,shot.y);c.rotate(Math.atan2(shot.vy,shot.vx));
+      outline(c,'M-20 1 Q-14 0 -8 -3 Q-4 -6 3 -4 Q9 -4 10 -.5 Q10 4 4 5 Q-3 5 -7 2 L-16 4 -11 1Z',
+        '#fff1d8','#73695e',.9);
+      outline(c,'M-3 -2 Q0 -4 4 -2 Q6 -1 5 1 Q2 3 0 1Z','#e76b59','#a54740',.8);
+      ellipse(c,-21,1.4,2.5,1.1,'#ffecd0');ellipse(c,-15,-3.6,1.45,.9,'#f9e7d8');
+      c.restore();
+    }
+    for(const e of s.events||[]){
+      const age=s.time-e.time;
+      if(e.type!=='milkHit'||age<0||age>=.25)continue;
+      const u=age/.25;
+      c.save();c.translate(e.x,e.y);c.globalAlpha=1-u;
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3+.28,r=5+15*u;
+        c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r+5*u*u);c.rotate(a);
+        ellipse(c,0,0,(3.4-i%2)*(1-.45*u),1.6*(1-.45*u),i%3?'#fff2d9':'#eb7964');c.restore();
+      }
+      c.restore();
     }
   }
   const returnTracks=new WeakMap();
@@ -4160,14 +4546,18 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
     if(main)tray(c,main,s,front);
     if(!s.warp)dashWake(c,p);
+    const target=s.guards?.length?window.PlatformCombat?.target(s):null;
     for(const v of s.guards||[]){
       const y=physicalGround(v.floor);
       if(y<top-25||y>top+height+84)continue;
       const frozen=s.freezeFloor===v.floor&&s.freezeUntil>t;
       const poseTime=frozen?s.freezeUntil-5:t;
+      if(!frozen)meleeWarning(c,v,y);
       if(isResident(v.kind))ellipse(c,v.x,y,17,3,'#1f363a66');
       if(drawResident(c,v,y,poseTime)){
-        guardStatus(c,v,y,poseTime);
+        const swipe=v.swipe>0&&v.swipe<=.23&&v.kind!=='ironman'&&
+          !(v.kind==='thanos'&&s.events?.some(e=>e.type==='snap'&&e.floor===v.floor&&t-e.time<.32));
+        guardStatus(c,v,y,poseTime,target===v,swipe);
         if(frozen)window.FloorEventArt?.frozen(c,v.x,y,t);
       }
     }
@@ -4204,6 +4594,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     }
     for(const d of s.drops||[])if(d.y>=top-20&&d.y<=top+height+25)droppedMeal(c,d,t);
     window.MJResidents?.effects(c,s);
+    milkEffects(c,s);
     for(const v of s.returns||[])thrownMeal(c,v,t,top,top+height);
     particles(c,s);
     window.FloorEventArt?.overlay(c,s,food);
@@ -4476,9 +4867,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   let audioCtx=null, muted=false, lastCue='', snapUntil=0;
   let windowBlurred=false;
   const touches=new Map();
+  const directions=new Map();
+  const directionKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
   let starting=false;
-  const keyActions={ArrowLeft:'dashLeft',KeyA:'dashLeft',ArrowRight:'dashRight',KeyD:'dashRight',
-    ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash',ShiftLeft:'dash',ShiftRight:'dash'};
+  const keyActions={ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash',
+    ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'attack'};
   try {muted=localStorage.getItem('tudios.hunger.muted')==='1'} catch {}
 
   function updateSoundButton(){
@@ -4541,6 +4934,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       case 'sauceSpoil':impact(.18,660,190,'bandpass');blip(130,63,.14,'sine',.052);break;
       case 'cannonFire':impact(.12,2600,680,'bandpass');blip(740,135,.15,'triangle',.048);break;
       case 'buddyFire':impact(.07,2500,840,'bandpass');blip(1160,460,.085,'triangle',.027);break;
+      case 'milkFire':impact(.06,1700,460,'bandpass',direction);blip(390,115,.095,'sine',.052);break;
+      case 'milkHit':impact(.085,1800,430,'bandpass');blip(215,89,.07,'sine',.064);break;
+      case 'sausageSwing':impact(.11,800,2500,'bandpass',direction);break;
       case 'buddyJoin':blip(494,622,.12,'sine',.045);blip(659,830,.18,'sine',.043,.13);break;
       case 'beer':blip(1430,1340,.075,'sine',.034);blip(2190,2120,.12,'sine',.022,.024);break;
       case 'rescue':impact(.08,450,1850,'bandpass');break;
@@ -4609,7 +5005,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     tart:{name:'草莓塔',result:'已食用草莓塔，最多恢复 14 点饱食度。',sound:'eat'},
     shield:{name:'护盾',result:'护盾已生效，可抵挡一次攻击。',sound:'portal'},
     doubleBeer:{name:'双倍扎啤药水',result:'扎啤获取量加倍，持续 12 秒。',sound:'beer'},
-    latiao:{name:'滚木辣条',result:'已获得滚木辣条。生命值或饱食度耗尽时自动复活。',sound:'rescueLand'},
+    latiao:{name:'滚木辣条',result:'已获得滚木辣条。生命值耗尽时自动复活。',sound:'rescueLand'},
     timeGem:{name:'时间宝石',result:'已获得时间宝石，遭遇房客时自动生效。',sound:'portal'}
   };
   function paintRewardIcon(canvas,kind){
@@ -4680,7 +5076,13 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('foodbar').parentElement.classList.toggle('digesting',digestLeft>0);
     if(digestLeft>0)write('digest-clock',digestLeft+' 秒');
     $('hearts').setAttribute('aria-label','生命值 '+hp+' / '+p.maxHp);
-    [...$('hearts').children].forEach((h,i)=>h.classList.toggle('gone',i>=hp));
+    [...$('hearts').children].forEach((h,i)=>{
+      h.classList.toggle('gone',i>=hp);
+      h.classList.toggle('half',hp-i===.5);
+    });
+    const hungerSeconds=engine.hungerCountdown(s);
+    $('hunger-status').hidden=hungerSeconds===null;
+    if(hungerSeconds!==null)write('hunger-clock',hungerSeconds+' 秒后扣半格生命');
     const serving=s.trays.find(tray=>tray.serving&&tray.foods.length>0&&tray.floor===s.player.floor);
     const main=s.trays.find(tray=>tray.role==='main');
     const docked=main?.serving&&main.floor===s.player.floor;
@@ -4746,9 +5148,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
             {color:'#ffcf68',textShadow:'0 0 0 transparent'}],360);
         }
         if(e.type==='heartPickup')sound('eat');
+        if(e.type==='hungerHit'){sound('hit');notice('饥饿持续，生命值减少半格。','hit',6,1.5);}
         if(e.type==='buddyJoin'){
           sound('buddyJoin');
-          notice(e.buddyNumber===2?'第二只小浣熊已加入队伍，背包为空。':'小浣熊已加入队伍。命中同一目标三次可将其击晕。','result',6,2);
+          notice(e.buddyNumber===2?'第二只小浣熊已加入队伍，背包为空。':'小浣熊已加入队伍。命中同一目标四次可将其击晕。','result',6,2);
         }
         if(e.type==='buddyFire'&&visible)sound('buddyFire');
         if(e.type==='buddyHurt'){sound('hit');notice('小浣熊受伤，生命值减少 1 点。','hit',6);}
@@ -4757,9 +5160,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         if((e.type==='arrival'||e.type==='merge')&&e.y>=s.camera.top&&e.y<s.camera.top+s.camera.height)sound('delivery');
         if(visible&&['eat','hit','end','jump','smash','stun'].includes(e.type))sound(e.type);
         if(e.type==='dash')sound('dash',e.dir);
+        if(e.type==='noAmmo')notice('远程攻击需要 '+e.cost+' 点饱食度。','action',4,1.25);
+        if(visible&&['milkFire','milkHit','sausageSwing'].includes(e.type))sound(e.type,e.dir);
         if(e.type==='stun'){
+          const attackMessages={rocket:'小浣熊已击晕目标。',milk:'远程攻击已击晕目标。',sausage:'大红肠已击晕目标。'};
           const message=e.attack==='dash'?'冲刺已击晕'+(diners[e.guestKind]||'房客')+'。':
-            e.attack==='rocket'?'小浣熊三发命中，目标已被击晕。':'已踩晕房客，可继续护送餐台。';
+            attackMessages[e.attack]||'已踩晕房客，可继续护送餐台。';
           notice(message,'stun',3);
         }
         if(e.type==='rescue')tossed=true;
@@ -4823,8 +5229,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
     setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
     const openingControls=window.matchMedia('(pointer: coarse)').matches
-      ? '向上滑动起跳，向下滑动击穿楼板。集齐 '+s.player.dashCost+' 杯扎啤可启用冲刺。'
-      : '按 ↑ 起跳，按 ↓ 击穿楼板。蓄能完成后，按 Shift 启用冲刺，再用 ← 或 → 选择方向。';
+      ? '按住方向键移动，点按攻击键出招。上滑起跳，下滑砸楼。'
+      : '← → 移动，↑ 起跳，↓ 砸楼，J 攻击。蓄能完成后按 Shift 冲刺。';
     notice(claimFailed?'本局补给领取失败。已购补给仍保存在商店。':openingControls,'start',claimFailed?5:0,3.1);
   }
   function act(action){
@@ -4833,13 +5239,14 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     unlockAudio();
     if(engine.act(s,action)&&action==='dash'){
       for(const touch of touches.values())touch.action=null;
-      const prompt=window.matchMedia('(pointer: coarse)').matches?'向左或向右滑动以冲刺':'按 ← 或 → 冲刺';
-      notice(prompt,'action',4,1);
+      const held=currentDirection();
+      if(held)engine.act(s,held<0?'dashLeft':'dashRight');
+      else notice('选择左右方向即可冲刺。','action',4,1);
     }
     events();hud();
   }
   function finish(){
-    $('outcome').textContent=s.over==='hunger'?'饱食度已耗尽。':'生命值已耗尽。';
+    $('outcome').textContent=s.over==='hunger'?'因持续饥饿，生命值已耗尽。':'生命值已耗尽。';
     $('tally').textContent='本局最深楼层 '+(s.maxFloor+1)+'　·　进食 '+s.eaten+' 份　·　成功护送 '+s.protectedStops+' 次　·　获得扎啤 '+s.beer.collected+' 杯';
     setMode('over');
   }
@@ -4920,7 +5327,40 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   window.addEventListener('shopPurchase',()=>{unlockAudio();sound('beer')});
   const dashButton=$('dash');
   dashButton.addEventListener('click',e=>{if(e.detail===0)act('dash')});
+  $('attack').addEventListener('click',e=>{if(e.detail===0)act('attack')});
+  function currentDirection(){
+    let direction=0;
+    for(const value of directions.values())direction=value;
+    return direction;
+  }
+  function syncDirection(){
+    const direction=currentDirection();
+    if(s)engine.setMove(s,direction);
+    $('move-left').dataset.held=String(direction===-1);
+    $('move-right').dataset.held=String(direction===1);
+  }
+  function holdDirection(source,dir){
+    if(mode!=='play'||directions.get(source)===dir)return;
+    directions.delete(source);
+    directions.set(source,dir);
+    syncDirection();
+    if(engine.dashSkillRemaining(s)>0)act(dir<0?'dashLeft':'dashRight');
+  }
+  function releaseDirection(source){
+    if(directions.delete(source))syncDirection();
+  }
+  for(const [id,dir] of [['move-left',-1],['move-right',1]]){
+    $(id).addEventListener('click',e=>{
+      if(e.detail!==0||mode!=='play')return;
+      // Screen readers can request a single step without holding a pointer.
+      const source=Symbol('step');
+      holdDirection(source,dir);
+      setTimeout(()=>releaseDirection(source),150);
+    });
+  }
   function clearMovement(){
+    directions.clear();
+    syncDirection();
     for(const id of touches.keys()){
       if(field.hasPointerCapture(id))field.releasePointerCapture(id);
     }
@@ -4929,16 +5369,23 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   field.addEventListener('pointerdown',e=>{
     if(mode!=='play'||e.button!==0)return;
-    const onSkill=dashButton.contains(e.target)&&!dashButton.disabled;
-    touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,tapSkill:onSkill,action:null});
+    let control=e.target.closest('button')?.id;
+    if(!control&&dashButton.disabled){
+      const r=dashButton.getBoundingClientRect();
+      if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)control='dash';
+    }
+    const touch={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,control,tap:true,action:null};
+    touches.set(e.pointerId,touch);
     field.setPointerCapture(e.pointerId);
+    if(control==='move-left'||control==='move-right')holdDirection(e.pointerId,control==='move-left'?-1:1);
   });
   function move(e){
     const touch=touches.get(e.pointerId);
     if(!touch)return;
-    if(touch.tapSkill&&Math.hypot(e.clientX-touch.startX,e.clientY-touch.startY)>10)touch.tapSkill=false;
+    if(Math.hypot(e.clientX-touch.startX,e.clientY-touch.startY)>10)touch.tap=false;
     const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
     const horizontal=Math.abs(dx)>=Math.abs(dy);
+    if(horizontal&&(touch.control==='move-left'||touch.control==='move-right'))return;
     const action=horizontal?(dx<0?'dashLeft':'dashRight'):(dy<0?'jump':'smash');
     const threshold=Math.max(14,Math.min(24,viewW*.05));
     if(action!==touch.action){
@@ -4956,11 +5403,15 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!muted&&mode==='play'){unlockAudio();syncMusic()}
     move(e);
     touches.delete(e.pointerId);
-    if(touch.tapSkill&&!touch.action&&!dashButton.disabled&&dashButton.contains(document.elementFromPoint(e.clientX,e.clientY))){
-      act('dash');
-    }
+    releaseDirection(e.pointerId);
+    if(!touch.tap||touch.action)return;
+    const released=document.elementFromPoint(e.clientX,e.clientY);
+    if(touch.control==='dash'&&!dashButton.disabled&&dashButton.contains(released))act('dash');
+    else if(touch.control==='attack'&&$('attack').contains(released))act('attack');
+    else if(!touch.control&&released===canvas)act('attack');
   });
   for(const type of ['pointercancel','lostpointercapture'])field.addEventListener(type,e=>{
+    releaseDirection(e.pointerId);
     if(touches.delete(e.pointerId)&&touches.size===0&&s)engine.cancelMove(s);
   });
   document.addEventListener('keydown',e=>{
@@ -4973,10 +5424,17 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       if(mode==='play'){e.preventDefault();pause()}else if(mode==='paused'){e.preventDefault();resume()}return;
     }
     if(mode!=='play')return;
-    if(e.code==='Space'&&e.target===dashButton)return;
+    if(e.code==='Space'&&e.target.closest?.('button'))return;
+    const direction=directionKeys[e.code];
+    if(direction){
+      e.preventDefault();
+      if(!e.repeat)holdDirection(e.code,direction);
+      return;
+    }
     const action=keyActions[e.code];
     if(action){e.preventDefault();if(!e.repeat){act(action);syncMusic()}}
   });
+  document.addEventListener('keyup',e=>{if(directionKeys[e.code])releaseDirection(e.code)});
   window.addEventListener('blur',()=>{windowBlurred=true;clearMovement();syncMusic()});
   window.addEventListener('focus',()=>{windowBlurred=false;syncMusic()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();syncMusic()}});
