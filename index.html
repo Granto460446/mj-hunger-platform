@@ -80,13 +80,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 #double-beer-status{color:#ffcf74}#latiao-status{color:#ffa38b}#gem-status{color:#9ae9b9}
 #ward-status{color:#b4e9e5}#digest-status{color:#ddc0e6}
 .play-field{--control-level:clamp(40px,12%,82px)}
-.move-pad,#attack{position:absolute;bottom:var(--control-level);z-index:1}
-.move-pad{left:max(9px,env(safe-area-inset-left));display:flex;gap:4px}
+#attack{position:absolute;bottom:var(--control-level);z-index:1}
 .play-key{display:grid;place-content:center;justify-items:center;touch-action:none;user-select:none;
   border:1.5px solid #bdd0bd;border-radius:14px;background:#193235e8;color:#f5ead0;box-shadow:0 2px 0 #0e2426,0 3px 8px #09181955}
-.move-key{min-width:46px;height:50px;padding:8px}
-.move-key svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.play-key[data-held="true"],.play-key:active{background:#526d61;color:white}
 #attack{right:max(9px,env(safe-area-inset-right));width:62px;height:58px;gap:1px;border-color:#ffbc8e;
   background:#4e3330f2;color:#fff1ce;font-size:13px;font-weight:800;line-height:1.05}
 #attack svg{width:31px;height:25px}#attack:active{background:#754838}
@@ -706,7 +702,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <span id="hunger-status" hidden><b>饥饿</b><span id="hunger-clock"></span></span>
     </div>
     <div class="play-field" id="field">
-      <canvas id="world" role="img" aria-label="按住方向键移动，向上滑动起跳，向下滑动砸楼。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘支持方向键及 WASD，按 J 攻击，按 Shift 启用冲刺。"></canvas>
+      <canvas id="world" role="img" aria-label="左右滑动移动，向上滑动起跳，向下滑动砸楼。启用冲刺技能后，左右滑动可冲撞房客。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘支持方向键及 WASD，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
         <strong id="floor-event-title"></strong>
@@ -714,14 +710,6 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         <div id="event-track" aria-hidden="true"><i></i></div>
       </div>
       <div id="feedback" class="feedback" role="status" hidden></div>
-      <div class="move-pad" role="group" aria-label="移动">
-        <button type="button" id="move-left" class="play-key move-key" aria-label="向左移动" aria-keyshortcuts="ArrowLeft A">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h13"/></svg>
-        </button>
-        <button type="button" id="move-right" class="play-key move-key" aria-label="向右移动" aria-keyshortcuts="ArrowRight D">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H4"/></svg>
-        </button>
-      </div>
       <button type="button" id="attack" class="play-key" aria-keyshortcuts="J" aria-label="攻击">
         <svg viewBox="0 0 32 26" aria-hidden="true"><path d="m4 22 3-5 2 4Zm18-14 3-5 1 4 4-1-3 4Z" fill="#ffcd91"/><path d="M7 16C11 16 15 10 18 6c3-4 9 0 7 4-3 6-9 12-16 13-4 .5-6-6-2-7Z" fill="#eb765f" stroke="#ffe0a9" stroke-width="1.4"/><path d="m11 16 3 2m2-7 3 2m1-7 3 2" fill="none" stroke="#934238" stroke-width="1.4"/></svg>
         <span>攻击</span>
@@ -1424,6 +1412,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   'use strict';
   const HEIGHT = 150, HOLD = 2.75, TRAVEL = 1.05, STOP = HOLD + TRAVEL;
   const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, MOVE_SPEED = 155, MAX_HP = 3;
+  const DRAG_SPEED = 260, DRAG_BURST = 42;
   const DASH_DISTANCE = 252, DASH_DURATION = 0.27;
   const CHEW_TIME = 1.8, START_PHASE = HOLD + 0.08;
   const HUNGER_THRESHOLD = .10, HUNGER_INTERVAL = 5;
@@ -1671,7 +1660,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       route: {elapsed: START_PHASE}, roomSeed,
       events: [], trays: [], guards: [], bolts: [], drops: [], returns: [], smashed: [],
       companionShots: [], milkShots:[], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
-      player: {x: 106, y: ground(0), dir: 1, moveDir:0, walking: false, walkTime: 0,
+      player: {x: 106, y: ground(0), dir: 1, moveDir:0, dragInput:0, dragCredit:DRAG_BURST, walking: false, walkTime: 0,
         dash: null, dashTrail: 0, queuedDash: 0, dashSkillUntil: 0,
         dashCharge:0, dashCost:stats.dashCost, dashDuration:stats.dashDuration, attackReadyAt:0, attackMotion:null,
         floor: 0, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full, hungerClock:0,
@@ -1703,6 +1692,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const dashSkillRemaining = s => Math.max(0, s.player.dashSkillUntil - s.time);
 
   function cancelMove(s) {
+    s.player.dragInput = 0;
     s.player.dash = null;
     s.player.queuedDash = 0;
     s.player.dashTrail = 0;
@@ -1736,11 +1726,18 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (!p.moveDir) p.walking=false;
   }
 
+  function dragBy(s, distance) {
+    const p = s.player;
+    if (s.over || s.warp || p.phase === 'smash' || p.headMotion === 'dive' || dashSkillRemaining(s) > 0) return;
+    if (Number.isFinite(distance)) p.dragInput += distance;
+  }
+
   function predictPlayerX(s, seconds) {
     const p = s.player, skillTime = Math.min(dashSkillRemaining(s), seconds);
     const x = p.dash && skillTime > 0 ? dashX(p.dash, skillTime) : p.x;
     const walkTime = seconds - skillTime;
-    return clamp(x + p.moveDir * MOVE_SPEED * walkTime,26,394);
+    const drag = skillTime > 0 ? 0 : clamp(p.dragInput, -p.dragCredit, p.dragCredit);
+    return clamp(x + drag + p.moveDir * MOVE_SPEED * walkTime,26,394);
   }
 
   function act(s, action) {
@@ -1750,6 +1747,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (action === 'dash') {
       if (p.dashCharge < p.dashCost || dashSkillRemaining(s) > 0) return false;
       p.dashCharge = 0;
+      p.dragInput = 0;
       p.dashSkillUntil = s.time + p.dashDuration;
       return true;
     }
@@ -1905,6 +1903,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 
   function movePlayer(s, dt) {
     const p = s.player;
+    // Consume a swipe inside the physics step so pickups see the swept path.
+    // Spare walking distance makes a short flick responsive without a dash or release inertia.
+    p.dragCredit = Math.min(DRAG_BURST, p.dragCredit + DRAG_SPEED * dt);
+    const drag = clamp(p.dragInput, -p.dragCredit, p.dragCredit);
+    p.dragInput = 0;
     const skillActive = dashSkillRemaining(s) > 0;
     if (!skillActive && (p.dash || p.queuedDash)) cancelMove(s);
     p.walking = false;
@@ -1940,9 +1943,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       dash.elapsed += dt;
       p.dashTrail = 1;
       if (dash.elapsed >= dash.duration || p.x === 26 || p.x === 394) p.dash = null;
-    } else if (!skillActive && pace > 0 && p.moveDir) {
-      p.dir = p.moveDir;
-      p.x = clamp(p.x + p.moveDir * MOVE_SPEED * dt * pace,26,394);
+    } else if (!skillActive && pace > 0 && (drag || p.moveDir)) {
+      const distance = drag || p.moveDir * MOVE_SPEED * dt;
+      p.dir = Math.sign(distance);
+      p.x = clamp(p.x + distance * pace,26,394);
+      if (drag) p.dragCredit -= Math.abs(p.x - oldX);
     }
     if (p.phase === 'run' && p.x !== oldX) {
       p.walking = true;
@@ -2661,7 +2666,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   runtime.PlatformEngine =
-    {create, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
+    {create, step, act, setMove, dragBy, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
       setViewport, isGuardVisible, sweptContact, hungerCountdown};
 })();
 </script>
@@ -4869,6 +4874,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   let audioCtx=null, muted=false, lastCue='', snapUntil=0;
   let windowBlurred=false;
   const touches=new Map();
+  let steeringPointer=null;
   const directions=new Map();
   const directionKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
   let starting=false;
@@ -5231,7 +5237,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
     setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
     const openingControls=window.matchMedia('(pointer: coarse)').matches
-      ? '按住方向键移动，点按攻击键出招。上滑起跳，下滑砸楼。'
+      ? '左右滑动移动，上滑起跳，下滑砸楼。点按攻击键出招。'
       : '← → 移动，↑ 起跳，↓ 砸楼，J 攻击。蓄能完成后按 Shift 冲刺。';
     notice(claimFailed?'本局补给领取失败。已购补给仍保存在商店。':openingControls,'start',claimFailed?5:0,3.1);
   }
@@ -5240,10 +5246,13 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if((action==='dashLeft'||action==='dashRight')&&engine.dashSkillRemaining(s)<=0)return;
     unlockAudio();
     if(engine.act(s,action)&&action==='dash'){
-      for(const touch of touches.values())touch.action=null;
+      for(const touch of touches.values()){
+        touch.action=null;
+        touch.x=touch.lastX;touch.y=touch.lastY;
+      }
       const held=currentDirection();
       if(held)engine.act(s,held<0?'dashLeft':'dashRight');
-      else notice('选择左右方向即可冲刺。','action',4,1);
+      else notice(window.matchMedia('(pointer: coarse)').matches?'左右滑动可冲撞房客。':'按左右方向键可冲撞房客。','action',4,1.4);
     }
     events();hud();
   }
@@ -5338,8 +5347,6 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function syncDirection(){
     const direction=currentDirection();
     if(s)engine.setMove(s,direction);
-    $('move-left').dataset.held=String(direction===-1);
-    $('move-right').dataset.held=String(direction===1);
   }
   function holdDirection(source,dir){
     if(mode!=='play'||directions.get(source)===dir)return;
@@ -5351,16 +5358,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function releaseDirection(source){
     if(directions.delete(source))syncDirection();
   }
-  for(const [id,dir] of [['move-left',-1],['move-right',1]]){
-    $(id).addEventListener('click',e=>{
-      if(e.detail!==0||mode!=='play')return;
-      // Screen readers can request a single step without holding a pointer.
-      const source=Symbol('step');
-      holdDirection(source,dir);
-      setTimeout(()=>releaseDirection(source),150);
-    });
-  }
   function clearMovement(){
+    steeringPointer=null;
     directions.clear();
     syncDirection();
     for(const id of touches.keys()){
@@ -5376,25 +5375,31 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const r=dashButton.getBoundingClientRect();
       if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)control='dash';
     }
-    const touch={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,control,tap:true,action:null};
+    const touch={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,startX:e.clientX,startY:e.clientY,control,tap:true,action:null};
     touches.set(e.pointerId,touch);
     field.setPointerCapture(e.pointerId);
-    if(control==='move-left'||control==='move-right')holdDirection(e.pointerId,control==='move-left'?-1:1);
   });
   function move(e){
     const touch=touches.get(e.pointerId);
     if(!touch)return;
+    touch.lastX=e.clientX;touch.lastY=e.clientY;
     if(Math.hypot(e.clientX-touch.startX,e.clientY-touch.startY)>10)touch.tap=false;
     const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
-    const horizontal=Math.abs(dx)>=Math.abs(dy);
-    if(horizontal&&(touch.control==='move-left'||touch.control==='move-right'))return;
-    const action=horizontal?(dx<0?'dashLeft':'dashRight'):(dy<0?'jump':'smash');
+    const ax=Math.abs(dx),ay=Math.abs(dy);
+    const horizontal=ax>ay*1.12;
+    if(!horizontal&&ay<=ax*1.12)return;
+    if(horizontal&&steeringPointer!==null&&steeringPointer!==e.pointerId)return;
+    const walking=horizontal&&engine.dashSkillRemaining(s)<=0;
+    const action=walking?'walk':horizontal?(dx<0?'dashLeft':'dashRight'):(dy<0?'jump':'smash');
     const threshold=Math.max(14,Math.min(24,viewW*.05));
     if(action!==touch.action){
-      if(Math.max(Math.abs(dx),Math.abs(dy))<threshold)return;
+      if(Math.max(ax,ay)<(walking&&!touch.control?10:threshold))return;
       touch.action=action;
-      act(action);
+      touch.tap=false;
+      if(horizontal)steeringPointer=e.pointerId;
+      if(!walking)act(action);
     }
+    if(walking)engine.dragBy(s,dx*420/viewW);
     // Track the tip of this stroke so the finger can immediately turn a corner.
     touch.x=e.clientX;touch.y=e.clientY;
   }
@@ -5405,7 +5410,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!muted&&mode==='play'){unlockAudio();syncMusic()}
     move(e);
     touches.delete(e.pointerId);
-    releaseDirection(e.pointerId);
+    if(steeringPointer===e.pointerId)steeringPointer=null;
     if(!touch.tap||touch.action)return;
     const released=document.elementFromPoint(e.clientX,e.clientY);
     if(touch.control==='dash'&&!dashButton.disabled&&dashButton.contains(released))act('dash');
@@ -5413,8 +5418,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     else if(!touch.control&&released===canvas)act('attack');
   });
   for(const type of ['pointercancel','lostpointercapture'])field.addEventListener(type,e=>{
-    releaseDirection(e.pointerId);
-    if(touches.delete(e.pointerId)&&touches.size===0&&s)engine.cancelMove(s);
+    touches.delete(e.pointerId);
+    if(steeringPointer===e.pointerId){
+      steeringPointer=null;
+      if(s)engine.cancelMove(s);
+    }
   });
   document.addEventListener('keydown',e=>{
     if(mode==='shop'){
