@@ -4332,10 +4332,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   function milkEffects(c,s){
     for(const shot of s.milkShots||[]){
-      c.save();c.translate(shot.x,shot.y);c.rotate(Math.atan2(shot.vy,shot.vx));
-      outline(c,'M-20 1 Q-14 0 -8 -3 Q-4 -6 3 -4 Q9 -4 10 -.5 Q10 4 4 5 Q-3 5 -7 2 L-16 4 -11 1Z',
+      c.save();c.translate(shot.x,shot.y);c.rotate(Math.atan2(shot.vy,shot.vx));c.scale(1.1,1.1);
+      outline(c,'M-20 1 Q-14 0 -8 -3 Q-4 -6 2 -4 L6 -5 5 -3 Q12 -3 10 1 Q8 6 2 4 Q-4 6 -7 2 L-16 4 -11 1Z',
         '#fff1d8','#73695e',.9);
-      outline(c,'M-3 -2 Q0 -4 4 -2 Q6 -1 5 1 Q2 3 0 1Z','#e76b59','#a54740',.8);
+      outline(c,'M-2 -3 Q1 -3 4 -5 L7 -3 Q4 0 0 1Z','#dc6756','#8f4036',.8);
+      ellipse(c,5.3,-3.9,1.6,1.35,'#ffc28a','#92483d',.6);
+      ellipse(c,-6,1,2.4,1.25,'#df775f','#91483d',.65);
       ellipse(c,-21,1.4,2.5,1.1,'#ffecd0');ellipse(c,-15,-3.6,1.45,.9,'#f9e7d8');
       c.restore();
     }
