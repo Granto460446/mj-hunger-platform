@@ -163,7 +163,6 @@ button[data-lesson="active"] > .lesson-ring{
 #dash[data-state="charging"]{background:#172b32f0;color:#f6ead1;border-color:#82958c}
 #dash::after{content:"";width:68%;height:3px;margin-top:2px;border-radius:2px;background:linear-gradient(to right,#ffc05a var(--charge,0%),#60746e var(--charge,0%))}
 #dash[data-state="ready"]::after{background:#6f481e}
-#dash:disabled{pointer-events:none}
 .sheet{position:absolute;inset:0;z-index:4;background:#101b20ba;display:grid;place-items:center;padding:22px;backdrop-filter:blur(3px)}
 .sheet-body{width:min(100%,345px);color:var(--paper);background:linear-gradient(155deg,#233c41,#12232a);padding:0 22px 18px;border:1px solid #6c8077;border-radius:8px;overflow:hidden;box-shadow:0 18px 48px #050c10a3}
 .sheet-cap{height:5px;margin:0 -22px 24px;background:linear-gradient(90deg,#ffc05a 0 24%,#607772 24%)}
@@ -1818,6 +1817,10 @@ button[data-lesson="active"] > .lesson-ring{
     return s;
   }
 
+  function isCombatPractice(s) {
+    return s.practice && (s.player.floor===1 || s.player.floor===2);
+  }
+
   function enterPracticeFloor(s) {
     setUpPracticeFloor(s);
     s.practiceRetryReason='';
@@ -1947,18 +1950,17 @@ button[data-lesson="active"] > .lesson-ring{
     if (s.practice) {
       const stage=s.practiceStage;
       if (p.phase==='smash' || stage==='complete') return false;
-      if (action==='attack' && (s.time<p.attackReadyAt || s.milkShots.length)) return false;
       if (action==='jump' && p.phase==='jump') return false;
       if (action==='dash' && stage==='ram') return false;
-      if (action==='smash' && stage!=='descend')
-        return retryPracticeFloor(s,'请先完成本层目标，再砸穿楼板。');
-      if ((action==='jump' && stage!=='crate') || (action==='dash' && stage!=='skill') ||
-          (action==='attack' && stage!=='melee' && stage!=='ranged'))
-        return retryPracticeFloor(s,'请按当前步骤圈出的按键。');
-      if (action==='attack' && runtime.PlatformCombat) {
-        const close=runtime.PlatformCombat.inReach(p,s.guards[0]);
-        if (stage==='melee' && !close) return retryPracticeFloor(s,'距离过远。请靠近目标后使用近战攻击。');
-        if (stage==='ranged' && close) return retryPracticeFloor(s,'距离过近。请与目标拉开距离后射击。');
+      if (isCombatPractice(s)) {
+        if (action==='dash' || (action==='smash' && stage!=='descend')) return false;
+      } else {
+        // Extra attack taps must not erase pickup, dash or companion progress.
+        if (action==='attack' && p.floor>=3) return false;
+        if (action==='smash' && stage!=='descend')
+          return retryPracticeFloor(s,'请先完成本层目标，再砸穿楼板。');
+        if ((action==='jump' && stage!=='crate') || (action==='dash' && stage!=='skill') || action==='attack')
+          return retryPracticeFloor(s,'请按当前步骤圈出的按键。');
       }
       if (action==='dashLeft' || action==='dashRight') {
         if (stage!=='ram') return false;
@@ -2100,7 +2102,9 @@ button[data-lesson="active"] > .lesson-ring{
     witness(s, g);
     g.blockedThrough = Math.max(g.blockedThrough, g.seenWave);
     s.stuns++;
-    g.stun = 9; g.stunProgress = 0; g.companionHits = 0; g.windup = 0; g.swipe = 0; g.mark = null; g.charge = null;
+    g.stun = isCombatPractice(s) ? .9 : 9;
+    g.stunProgress = 0; g.companionHits = 0; g.windup = 0; g.swipe = 0; g.mark = null; g.charge = null;
+    if (s.practiceStage==='melee' && attack==='sausage') s.practiceStage='descend';
     if (p.floor===g.floor && !s.warp && g.floor>s.departedThrough && stopAhead(s,g.floor) &&
         roomCleared(s,g.floor)) s.pendingStops.set(g.floor,{cleared:true});
     note(s, 'stun', g.x, base - 54, {floor: g.floor, residentId:g.id, guestKind:g.kind, attack});
@@ -2822,6 +2826,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function rangedHit(s,g,source,y) {
     const buddy=source==='rocket';
+    if (s.practiceStage==='ranged' && source==='milk') s.practiceStage='descend';
     g.stunProgress=Math.min(12,(g.stunProgress||0)+(buddy?3:4));
     if (buddy) g.companionHits=(g.companionHits||0)+1;
     note(s,buddy?'buddyHit':'milkHit',g.x,y,{floor:g.floor,kind:g.kind,residentId:g.id,
@@ -2970,17 +2975,18 @@ button[data-lesson="active"] > .lesson-ring{
     if (p.floor!==oldFloor) enterPracticeFloor(s);
     advanceCamera(s, dt);
     runtime.PlatformCombat?.advance(s, dt, rangedHit);
-    updateFoods(s);
     const guest=s.guards[0];
+    if (isCombatPractice(s)) {
+      // Keep the same target and room available for as many manual attacks as desired.
+      guest.stun=Math.max(0,guest.stun-dt);
+      if (p.full<=p.maxFull*HUNGER_THRESHOLD && !s.routeTray.foods.length) {
+        s.routeTray.foods.push({id:-(s.eventId+1),wave:s.wave,kind:'feast',slot:SLOTS[0]});
+      }
+    }
+    updateFoods(s);
     switch (s.practiceStage) {
       case 'move':
         if (Math.abs(p.x-s.practiceStartX)>=20) s.practiceStage='descend';
-        break;
-      case 'melee':
-        if (guest.stun>0) s.practiceStage='descend';
-        break;
-      case 'ranged':
-        if (guest.stunProgress>0 || guest.stun>0) s.practiceStage='descend';
         break;
       case 'ram':
         if (guest.stun>0) s.practiceStage='descend';
@@ -5279,10 +5285,10 @@ button[data-lesson="active"] > .lesson-ring{
   const practiceInstructions={
     move:{buttons:movementButtons,action:'按住圈出的任一方向键移动，松开即可停下。',keys:'按住 ← 或 → 移动，松开即可停下。',
       rule:'靠近餐台上的食物可以进食，恢复饱食度。'},
-    melee:{buttons:['attack'],action:'按圈出的「攻击」键，挥动大红肠。',keys:'按 J 或圈出的「攻击」键，挥动大红肠。',
-      rule:'近战命中一次即可击晕房客。'},
-    ranged:{buttons:['attack'],action:'按圈出的「攻击」键，发射弹丸。',keys:'按 J 或圈出的「攻击」键，发射弹丸。',
-      rule:'远程攻击自动瞄准同层目标，每发消耗 3 点饱食度。'},
+    melee:{buttons:['attack'],action:'接近房客时，点按「攻击」挥动大红肠。',keys:'接近房客时，按 J 挥动大红肠。',
+      rule:'移动中也可轻点画面出招。近战命中一次即可击晕。'},
+    ranged:{buttons:['attack'],action:'与房客保持距离，点按「攻击」射击。',keys:'与房客保持距离，按 J 射击。',
+      rule:'可以边移动边连续点射。远射自动瞄准，每发消耗 3 点饱食度。'},
     skill:{buttons:['dash'],action:'按圈出的「冲刺」键启用技能。',keys:'按 Shift 或圈出的「冲刺」键启用技能。',
       rule:'正式游戏中，收集扎啤可以为冲刺技能蓄能。'},
     ram:{buttons:movementButtons,action:'按目标所在一侧的方向键，冲撞房客。',keys:'根据目标方位按 ← 或 →，冲撞房客。',
@@ -5673,6 +5679,7 @@ button[data-lesson="active"] > .lesson-ring{
     portalCatch:'已截获并食用传送中的食物。',portalBreak:'传送已中断。接触掉落的食物可将其送回餐台。',portalLost:'传送门已关闭，食物已传离本层。',
     sauceSpoil:'小丑已将食物变为黑巧酱糊糊。',sauceBreak:'酱壶已打翻。接触掉落的食物可将其送回餐台。'
   };
+  const combatFloor=floor=>floor===1||floor===2;
   function trainingDirection(stage){
     const p=s.player, guest=s.guards[0];
     switch(stage){
@@ -5711,10 +5718,16 @@ button[data-lesson="active"] > .lesson-ring{
     write('tutorial-title',stage==='finished'?'教程已完成':floorTitles[floor]);
     const touch=window.matchMedia('(pointer: coarse)').matches;
     let action=touch?step.action:(step.keys||step.action);
-    if(dir){
+    const combatAction=stage==='melee'||stage==='ranged';
+    if(dir&&combatAction){
+      const direction=(dir<0?'向左':'向右')+directionsForLesson[stage];
+      action=direction+'，可在移动时'+(touch?'点按「攻击」。':'按 J 出招。');
+    }else if(dir){
       const arrow=dir<0?'左键':'右键',key=dir<0?'←':'→';
       const verb=stage==='ram'?'按':'按住';
       action=(touch?verb+'圈出的'+arrow:verb+' '+key+' 或圈出的'+arrow)+'，'+directionsForLesson[stage]+'。';
+    }else if(stage==='descend' && combatFloor(floor)){
+      action='本层目标已完成。可继续练习，或'+(touch?'按下键':'按 ↓ 或 S')+'前往下一层。';
     }else if(stage==='descend' && floor===floorTitles.length-1){
       action=(touch?'按圈出的下键':'按 ↓ 或 S')+'砸穿楼板，进入第 7 层开始正式游戏。';
     }
@@ -5724,6 +5737,7 @@ button[data-lesson="active"] > .lesson-ring{
     write('tutorial-rule',rule);
     for(const button of field.querySelectorAll('[data-lesson]'))delete button.dataset.lesson;
     const highlighted=dir?[dir<0?'pad-left':'pad-right']:step.buttons;
+    if(dir&&combatAction)highlighted.push('attack');
     for(const id of highlighted)$(id).dataset.lesson='active';
   }
   function clearTutorial(){
@@ -6031,9 +6045,10 @@ button[data-lesson="active"] > .lesson-ring{
     document.addEventListener(type,releaseButton,true);
   }
 
-  // A stationary playfield tap is still an attack shortcut. Moving cancels it.
+  // A tap can fire while another finger steers. The tapping finger must stay on the same floor.
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button===0&&mode==='play'&&!s.warp&&!s.practice)canvasTaps.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(e.button!==0||mode!=='play'||s.warp||(s.practice&&!combatFloor(s.player.floor)))return;
+    canvasTaps.set(e.pointerId,{x:e.clientX,y:e.clientY,floor:s.player.floor});
   });
   function cancelMovedTap(e){
     const start=canvasTaps.get(e.pointerId);
@@ -6043,7 +6058,9 @@ button[data-lesson="active"] > .lesson-ring{
   document.addEventListener('pointercancel',e=>canvasTaps.delete(e.pointerId));
   document.addEventListener('pointerup',e=>{
     cancelMovedTap(e);
-    if(canvasTaps.delete(e.pointerId)&&mode==='play'&&document.elementFromPoint(e.clientX,e.clientY)===canvas)act('attack');
+    const tap=canvasTaps.get(e.pointerId);
+    canvasTaps.delete(e.pointerId);
+    if(tap&&mode==='play'&&!s.warp&&s.player.floor===tap.floor&&document.elementFromPoint(e.clientX,e.clientY)===canvas)act('attack');
   });
   document.addEventListener('keydown',e=>{
     if(mode==='shop'){
