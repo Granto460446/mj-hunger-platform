@@ -35,12 +35,16 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   background:linear-gradient(105deg,#293e3d,#18292e);
 }
 #cabinet:not([data-mode="play"]) #run-tutorial{display:none}
-#run[data-practice="true"] :is(#tray-status,#companion-hud,.status-strip,#floor-event,#feedback){display:none}
+#run[data-practice="true"] :is(#tray-status,.status-strip,#floor-event,#feedback){display:none}
+#run[data-practice="true"][data-training-floor="5"] .status-strip:has(>#ward-status:not([hidden])){display:flex}
 .tutorial-heading{display:flex;align-items:center;gap:9px;min-height:27px;padding-right:74px}
 #tutorial-progress{
   flex:none;padding:2px 7px;border-radius:3px;color:#292d22;background:#f4c477;
   font:750 14px/1.2 "Bahnschrift",sans-serif;font-variant-numeric:tabular-nums;
 }
+#run-tutorial[data-step="descend"]{border-bottom-color:#85ba99}
+#run-tutorial[data-step="descend"] #tutorial-progress{background:#afe2bd;color:#17382b}
+#run:has(#run-tutorial[data-step="descend"]) #pad-down[data-lesson="active"]{outline-color:#afe2bd}
 #tutorial-title{margin:0;color:var(--paper);font-size:20px;font-weight:800;line-height:1.3}
 #tutorial-action{margin:6px 0 2px;color:#fff3d8;font-size:16px;font-weight:700;line-height:1.4}
 #tutorial-rule{margin:0;color:#c4d1c8;font-size:14px;font-weight:550;line-height:1.45}
@@ -48,7 +52,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   position:absolute;top:1px;right:8px;min-height:44px;padding:0 8px;border:0;background:transparent;
   color:#e2e6d7;font-size:14px;text-decoration:underline;text-decoration-color:#84938b;text-underline-offset:3px;
 }
-#dpad button[data-lesson="active"],#attack[data-lesson="active"]{
+#dpad button[data-lesson="active"],#attack[data-lesson="active"],#dash[data-lesson="active"]{
   outline:2px solid #ffd082;outline-offset:2px;border-color:#f4c477;
 }
 .instrument{flex:none;display:flex;align-items:center;gap:clamp(9px,3vw,18px);padding:8px 14px;min-height:64px;background:linear-gradient(100deg,#213a3e,#182a30);border-bottom:2px solid #a47c43}
@@ -153,6 +157,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 .sheet-body h2{font-size:34px;line-height:1.12;margin:0 0 18px;font-weight:900}.sheet-body p{margin:0 0 14px;font-size:16px}.sheet-body #tally{font-size:14px;color:#bacbc1}
 .sheet-body .cta{border:1px solid #ffcf7a;border-radius:5px;background:#ffc05a;box-shadow:0 2px 0 #8e632f}
 .text-button{display:block;min-height:44px;margin:8px auto 0;border:none;background:transparent;color:#d5dfd6;text-decoration:underline;text-underline-offset:.2em}
+.pause-links{display:flex;align-items:center;justify-content:center;gap:16px}
+.pause-links .text-button{margin-inline:0;padding-inline:6px}
 @media (max-width:490px) and (orientation:portrait){#cabinet{width:100vw;border:0;max-height:none}}
 @media (max-height:610px){.mast{height:44px;min-height:44px}.instrument{min-height:53px;padding-block:6px}}
 @media (orientation:landscape) and (max-height:440px){
@@ -395,20 +401,33 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   background: repeating-linear-gradient(115deg, transparent 0 6px, #a86b1b18 6px 10px);
   transform: skewX(-12deg);
 }
-#home #shop-open {
+.title-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+}
+#home .title-menu button {
   min-height: clamp(45px, 6.2dvh, 55px);
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   margin: 0;
-  padding: 0 15px;
+  padding: 5px 8px;
   color: #fff1d4;
   background: linear-gradient(112deg, #344b4d, #293d42);
   border-color: #6c7c71 #576b66 #4c635f;
   font-size: clamp(15px, 3.65cqw, 18px);
   font-weight: 750;
 }
-#shop-open .title-shop-icon { width: 20px; color: #e6c382; }
+#home #shop-open {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 9px;
+  align-content: center;
+  justify-items: start;
+}
+#shop-open .title-shop-icon { grid-row: span 2; align-self: center; }
+.title-menu svg { width: 20px; color: #e6c382; }
 #shop-open .title-wallet {
-  margin-left: auto;
   color: #c8d2c5;
   font-size: .8em;
   font-weight: 600;
@@ -424,7 +443,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   .shaft-heading h1 span, .shaft-heading h1 strong { display: block; }
   .title-console { padding-block: 7px; gap: 5px; }
   .title-console p { display: none; }
-  .title-console .title-play, #home #shop-open { min-height: 40px; }
+  .title-console .title-play, #home .title-menu button { min-height: 40px; }
+}
+@container (max-width: 250px) {
+  .title-menu svg { display: none; }
+  #home #shop-open { grid-template-columns: auto; justify-items: center; }
 }
 
 #shop {
@@ -732,10 +755,16 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V4m10 6V4M5 12l7 7 7-7M5 18l7 7 7-7" transform="translate(1 -1) scale(.91)"/></svg>
         <span>开始游戏</span>
       </button>
-      <button type="button" id="shop-open" aria-controls="shop">
-        <svg class="title-shop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 2-5h14l2 5M3 9c0 3 4 3 4.5.5.5 2.5 4 2.5 4.5 0 .5 2.5 4 2.5 4.5 0C17 12 21 12 21 9M5 12v8h14v-8M9 20v-5h4v5"/></svg>
-        <span>补给商店</span><span class="title-wallet"><strong id="beer-wallet">0</strong> 扎啤</span>
-      </button>
+      <div class="title-menu">
+        <button type="button" id="shop-open" aria-controls="shop">
+          <svg class="title-shop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 2-5h14l2 5M3 9c0 3 4 3 4.5.5.5 2.5 4 2.5 4.5 0 .5 2.5 4 2.5 4.5 0C17 12 21 12 21 9M5 12v8h14v-8M9 20v-5h4v5"/></svg>
+          <span>补给商店</span><span class="title-wallet"><strong id="beer-wallet">0</strong> 扎啤</span>
+        </button>
+        <button type="button" id="tutorial-open" aria-controls="run-tutorial">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2.5 5v13c3.5-1 6.5-.5 9.5 2 3-2.5 6-3 9.5-2V5c-3.5-1-6.5-1-9.5 1Zm0 0v14"/></svg>
+          <span>新手教程</span>
+        </button>
+      </div>
     </div>
   </section>
   <section id="run" class="run" aria-label="站台实况" hidden>
@@ -804,7 +833,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <h2 id="sheet-title">暂停</h2><p id="outcome" hidden></p><p id="tally" hidden></p>
       <button type="button" class="cta" id="resume">继续游戏</button>
       <button type="button" class="cta" id="restart" hidden>重新开始</button>
-      <button type="button" class="text-button" id="home-btn">返回标题</button>
+      <div class="pause-links">
+        <button type="button" class="text-button" id="tutorial-review" aria-controls="run-tutorial" hidden>新手教程</button>
+        <button type="button" class="text-button" id="home-btn">返回标题</button>
+      </div>
     </section>
   </div>
   <section id="shop" aria-labelledby="shop-title" hidden>
@@ -1021,6 +1053,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function roomMugs(s, floor) {
     const beer=s.beer;
     if (beer.layouts.has(floor)) return beer.layouts.get(floor);
+    if (s.practice) return [];
     let hash = Math.imul(floor, 0x9e3779b1) ^ beer.seed;
     hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
     hash = (hash ^ (hash >>> 13)) >>> 0;
@@ -1223,8 +1256,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function reset(s, stop, hold, supplies = []) {
     const deck = s.floorEventDeck = {seed: s.beer?.seed ?? Math.floor(Math.random() * 0x100000000),
       stop, hold, deepest: -1, loot: []};
-    deck.nextCrate = 2 + roll(deck, 4);
-    deck.nextPortal = 2 + roll(deck, 3);
+    deck.nextCrate = s.player.floor + 2 + roll(deck, 4);
+    deck.nextPortal = s.player.floor + 2 + roll(deck, 3);
     s.eventWardUntil = 0;
     s.doubleBeerUntil = 0;
     s.shopBentoReady = supplies.includes('bento');
@@ -1294,7 +1327,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     e.x = e.fromX + (e.targetX - e.fromX) * u;
     e.y = e.targetY - 16 * (1 - u) - 13 * Math.sin(Math.PI * u);
     e.ready = u === 1;
-    if (age >= 6) {finish(s, false, note);return;}
+    if (!s.practice && age >= 6) {finish(s, false, note);return;}
     if (!e.ready || p.phase !== 'jump' || Math.abs(p.x - e.x) > 35) return;
     if (p.y + 8 < e.y || p.y - 67 > e.y + 8) return;
     applyReward(s, e.reward, note);
@@ -1443,6 +1476,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const g=target(s);
     if (!g) return false;
     const melee=inReach(p,g);
+    if (s.practice && melee !== (s.practiceStage==='melee')) return false;
     if (!melee && p.full<cost) {
       note(s,'noAmmo',p.x,p.y-36,{cost});
       return false;
@@ -1590,8 +1624,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       lastStolenFloor: -1, serviceSince: 0, express: id > 1, lastWave: id,
       arrivedAt: null, lastMergeAt: null, dispatchedAt: s.time, catchAt: s.time + CATCH_TIME};
     if (tray.express) {
-      tray.y = ground(0) - 190;
-      tray.floor = 0;
+      tray.y = ground(s.startFloor) - 190;
+      tray.floor = s.startFloor;
       tray.serving = false; tray.stopAge = 0;
     } else positionTray(tray, s.time);
     tray.previousY = tray.y;
@@ -1729,28 +1763,29 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       walking:false, shotAt:-10, nextStore:0};
   }
 
-  function create(supplies = [], levels = {}) {
+  function create(supplies = [], levels = {}, {startFloor=0, x=106} = {}) {
     const stats = {hp:MAX_HP, full:100, dashDuration:2, dashCost:36};
     for (const upgrade of runtime.BeerCurrency?.upgrades || []) {
       stats[upgrade.kind] = upgrade.values[levels[upgrade.kind]] ?? upgrade.values[0];
     }
     const roomSeed = Math.floor(Math.random()*0x100000000);
     const firstBuddyFloor = FIRST_BUDDY_MIN + roomSeed % (FIRST_BUDDY_MAX - FIRST_BUDDY_MIN + 1);
-    const s = {time: 0, wave: 0, nextDelivery: FIRST_DISPATCH, nextArrival: FIRST_DISPATCH + CATCH_TIME,
-      over: null, warp: null, maxFloor: 0, eaten: 0, stuns: 0, protectedStops: 0, eventId: 0,
-      route: {elapsed: START_PHASE}, roomSeed, escort:null, pendingStops:new Map(), departedThrough:-1,
+    const routeStart = startFloor ? startFloor*STOP : START_PHASE;
+    const s = {time: 0, wave: 0, startFloor, nextDelivery: FIRST_DISPATCH, nextArrival: FIRST_DISPATCH + CATCH_TIME,
+      over: null, warp: null, maxFloor: startFloor, eaten: 0, stuns: 0, protectedStops: 0, eventId: 0,
+      route: {elapsed: routeStart}, roomSeed, escort:null, pendingStops:new Map(), departedThrough:startFloor-1,
       events: [], trays: [], guards: [], bolts: [], drops: [], returns: [], smashed: [],
       companionShots: [], milkShots:[], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
-      player: {x: 106, y: ground(0), dir: 1, moveDir:0, walking: false, walkTime: 0,
+      player: {x: clamp(x,26,394), y: ground(startFloor), dir: 1, moveDir:0, walking: false, walkTime: 0,
         dash: null, dashTrail: 0, queuedDash: 0, dashSkillUntil: 0,
         dashCharge:0, dashCost:stats.dashCost, dashDuration:stats.dashDuration, attackReadyAt:0, attackMotion:null,
-        floor: 0, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full, hungerClock:0,
+        floor: startFloor, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full, hungerClock:0,
         phase: 'run', invul: 0, sated: false, vy: 0, eatDelay: 0, smashDelay: 0,
         headMotion: null, landedAt: null, impactSpeed: 0, digestionUntil: 0}};
     // Start with the first shipment just leaving the player's upper gallery.
     setViewport(s, 420, 600);
     positionTray(s.route, s.time);
-    s.routeTray = newTray(s, START_PHASE);
+    s.routeTray = newTray(s, routeStart);
     rooms(s);
     runtime.BeerCurrency?.reset(s);
     runtime.FloorEvents?.reset(s, STOP, HOLD, supplies);
@@ -1760,26 +1795,45 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function createPractice() {
     const s = create();
     s.practice = true;
-    s.guards.length = 0;
     s.events.length = 0;
     s.eventId = 0;
-    // Keep one loaded table at the starting floor while the controls are being taught.
-    for (const tray of [s.route, s.routeTray]) {
-      tray.elapsed = 0;
-      positionTray(tray, 0);
-    }
-    s.routeTray.previousY = s.routeTray.y;
+    enterPracticeFloor(s);
     return s;
   }
 
-  function showPracticeTarget(s) {
-    if (!s.practice || s.guards.length) return;
-    const p = s.player;
-    const target = createRoommate(s.roomSeed, 1, 0);
+  function enterPracticeFloor(s) {
+    const p=s.player, floor=p.floor;
+    s.guards.length=0;
+    s.practiceStartX=p.x;
+    s.practiceStage=['move','melee','ranged','skill','pickup','recruit','complete'][floor];
+    s.milkShots.length=0;
+    s.companionShots.length=0;
+    p.attackReadyAt=s.time;
+    p.dashSkillUntil=0;
+    p.dashCharge=floor===3 ? p.dashCost : 0;
+    s.floorEvent={floor,kind:'calm',status:'idle',endedAt:s.time,startedAt:s.time};
+    s.eventWardUntil=0;
+    for (const tray of [s.route, s.routeTray]) {
+      tray.elapsed = floor*STOP;
+      positionTray(tray, s.time);
+    }
+    s.routeTray.previousY = s.routeTray.y;
     const side = p.x < 210 ? 1 : -1;
-    const x = p.x + side * 110;
-    Object.assign(target, {kind:'hulk', floor:p.floor, x, homeX:x, dir:-side, facing:-side});
-    s.guards.push(target);
+    if ([1,2,3,5].includes(floor)) {
+      const target = createRoommate(s.roomSeed, 1, 0);
+      const distance = floor===1 ? 46 : floor===5 ? 168 : 140;
+      const x = p.x+side*distance;
+      Object.assign(target,{id:floor*2, kind:'hulk', floor, x, homeX:x, dir:-side, facing:-side});
+      s.guards.push(target);
+    }
+    if (floor===4) {
+      const x=p.x+side*100;
+      s.beer.layouts.set(floor,[{floor,slot:0,x,y:ground(floor)-23}]);
+    }
+    if (floor===5) {
+      s.companion=createBuddy(floor,1);
+      s.companion.x=p.x+side*100;
+    }
   }
 
   // During a jump the leading boot is ahead of the player's centre. Relative
@@ -1841,11 +1895,20 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function act(s, action) {
     const p = s.player;
     if (s.over || s.warp) return false;
+    if (s.practice) {
+      const stage=s.practiceStage;
+      if (action==='smash' && stage!=='descend') return false;
+      if (action==='jump' && p.floor!==0 && p.floor!==4) return false;
+      if (action==='dash' && stage!=='skill') return false;
+      if ((action==='dashLeft' || action==='dashRight') && stage!=='ram') return false;
+      if (action==='attack' && stage!=='melee' && stage!=='ranged') return false;
+    }
     if (action === 'attack') return runtime.PlatformCombat?.attack(s,note,stunGuard) ?? false;
     if (action === 'dash') {
       if (p.dashCharge < p.dashCost || dashSkillRemaining(s) > 0) return false;
       p.dashCharge = 0;
       p.dashSkillUntil = s.time + p.dashDuration;
+      if (s.practice) s.practiceStage='ram';
       return true;
     }
     if (action === 'dashLeft' || action === 'dashRight') return startDash(s, action === 'dashLeft' ? -1 : 1);
@@ -2547,8 +2610,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         const dish = arrangeDishes(tray.foods).find((food, slot) => food && served(s, food) && near(foodX(slot), p.x, 30));
         if (dish) eat(s, tray.foods.splice(tray.foods.indexOf(dish), 1)[0]);
       }
-      if (s.practice) continue;
       storeDish(s, tray);
+      if (s.practice) continue;
       for (const g of s.guards) {
         if (tray.role==='main' && tray.serving && g.floor===tray.floor) {
           const delay = g.kind==='joker' && !g.sauceUsed ? .65 : .3;
@@ -2636,7 +2699,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function advanceSupply(s, tray) {
     tray.previousY = tray.y;
     const progress = clamp((s.time - tray.dispatchedAt) / CATCH_TIME, 0, 1);
-    const origin = ground(0) - 190;
+    const origin = ground(s.startFloor) - 190;
     tray.y = origin + (s.route.y - origin) * progress;
     tray.floor = Math.max(0, Math.round((tray.y - ground(0) + 24) / HEIGHT));
   }
@@ -2770,12 +2833,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (p.hp <= 0) lose(s, 'hunger');
   }
 
-  function tick(s, dt) {
-    s.time += dt;
-    s.nextDelivery = FIRST_DISPATCH + (s.wave - 1) * PERIOD - s.time;
-    if (s.nextDelivery <= 1e-9) {newTray(s, 0); s.nextDelivery += PERIOD;}
-    rooms(s);
-    const oldPX = s.player.x, oldPY = s.player.y, oldFloor = s.player.floor, wasWarping = !!s.warp;
+  function moveAndRam(s, dt) {
+    const oldPX=s.player.x, oldPY=s.player.y, oldFloor=s.player.floor;
     const dash = dashSkillRemaining(s) > 0 ? s.player.dash : null;
     movePlayer(s, dt);
     if (s.over) return;
@@ -2788,6 +2847,16 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
           -26, 26, isTall(g) ? -68 : -56, 8)) stunGuard(s, g, 'dash');
       }
     }
+  }
+
+  function tick(s, dt) {
+    s.time += dt;
+    s.nextDelivery = FIRST_DISPATCH + (s.wave - 1) * PERIOD - s.time;
+    if (s.nextDelivery <= 1e-9) {newTray(s, 0); s.nextDelivery += PERIOD;}
+    rooms(s);
+    const oldPX = s.player.x, oldPY = s.player.y, oldFloor = s.player.floor, wasWarping = !!s.warp;
+    moveAndRam(s, dt);
+    if (s.over) return;
     if (s.shopShieldReady && !s.warp && s.guards.some(g => g.floor === s.player.floor)) {
       s.shopShieldReady = false;
       runtime.FloorEvents.applyReward(s, 'shield', note);
@@ -2831,11 +2900,61 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   function practiceTick(s, dt) {
+    const p=s.player, oldX=p.x, oldY=p.y, oldFloor=p.floor;
     s.time += dt;
-    movePlayer(s, dt);
+    moveAndRam(s, dt);
+    if (p.floor!==oldFloor) enterPracticeFloor(s);
     advanceCamera(s, dt);
     runtime.PlatformCombat?.advance(s, dt, rangedHit);
     updateFoods(s);
+    const guest=s.guards[0];
+    switch (s.practiceStage) {
+      case 'move':
+        if (Math.abs(p.x-s.practiceStartX)>=20) s.practiceStage='descend';
+        break;
+      case 'melee':
+        if (guest.stun>0) s.practiceStage='descend';
+        break;
+      case 'ranged':
+        if (guest.stunProgress>0 || guest.stun>0) s.practiceStage='descend';
+        break;
+      case 'ram':
+        if (guest.stun>0) s.practiceStage='descend';
+        else if (!dashSkillRemaining(s)) {
+          p.dashCharge=p.dashCost;
+          s.practiceStage='skill';
+        }
+        break;
+      case 'pickup': {
+        runtime.BeerCurrency.collect(s,oldX,oldY,p.floor,dt,note,p.maxHp);
+        if (s.beer.collected) {
+          const targetX=runtime.BeerCurrency.roomMugs(s,p.floor)[0].x;
+          const fromX=targetX<210?18:402, targetY=ground(p.floor)-85;
+          Object.assign(s.floorEvent,{kind:'crate',status:'active',startedAt:s.time,endedAt:null,
+            ready:false,progress:0,reward:'shield',fromX,targetX,targetY,x:fromX,y:targetY-16});
+          s.practiceStage='crate';
+        }
+        break;
+      }
+      case 'crate':
+        runtime.FloorEvents.update(s,dt,note,oldX,oldY,warpUp);
+        if (s.floorEvent.status==='won') s.practiceStage='descend';
+        break;
+      case 'recruit':
+        if (near(s.companion.x,p.x,46)) {
+          moveBuddy(s,dt);
+          s.practiceStage='assist';
+        }
+        break;
+      case 'assist':
+        moveBuddy(s,dt);
+        shootBuddy(s,dt);
+        if (guest.stun>0) s.practiceStage='descend';
+        break;
+      case 'descend':
+        if (p.floor===5) moveBuddy(s,dt);
+        break;
+    }
   }
 
   function step(s, dt) {
@@ -2851,7 +2970,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   runtime.PlatformEngine =
-    {create, createPractice, showPracticeTarget, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
+    {create, createPractice, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
       setViewport, isGuardVisible, sweptContact, hungerCountdown};
 })();
 </script>
@@ -4743,7 +4862,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     c.save();c.scale(sc,sc);c.translate(shake,-top);
     backdrop(c,top,height,s);
     window.FloorEventArt?.room(c,s);
-    if (!s.practice) window.BeerCurrency?.draw(c,s,top,height);
+    if (!s.practice || p.floor===4) window.BeerCurrency?.draw(c,s,top,height);
     const visibleTrays=traysInView(s,top,top+height),front=[];
     const main=visibleTrays.find(v=>v.car.role==='main');
     for(const v of visibleTrays){
@@ -4771,7 +4890,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const warp=s.warp;
     window.FloorEventArt?.portals(c,s,portalView,false);
     for(const buddy of [s.previousCompanion,s.companion]){
-      if((buddy?.status!=='active'&&buddy?.status!=='down')||buddy.y<=top-8||buddy.y>=top+height+54)continue;
+      const waiting=buddy?.status==='waiting' && s.practiceStage==='recruit';
+      if((!waiting&&buddy?.status!=='active'&&buddy?.status!=='down')||buddy.y<=top-8||buddy.y>=top+height+54)continue;
       const ground=physicalGround(buddy.floor);
       if(warp&&buddy.status==='active'){
         drawWarpActor(c,warp,buddy.x,buddy.y,warp.buddyScale,()=>window.MJResidents?.draw(c,buddy,buddy.y,t));
@@ -5080,21 +5200,38 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const directionKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
   let starting=false;
   const tutorialKey='tudios.hunger.tutorial.v1';
-  let tutorialSeen=false, lesson=null;
-  const lessons=[
-    {id:'move',title:'水平移动',buttons:['pad-left','pad-right'],
-      action:'按住十字键的左键或右键移动，松开即停。',keys:'按住 ← 或 → 移动，松开即停。',
-      rule:'靠近餐台上的食物即可进食，恢复饱食度。'},
-    {id:'jump',title:'跳跃闪避',buttons:['pad-up'],
-      action:'按上键起跳。',keys:'按 ↑ 或 W 起跳。',
-      rule:'跳跃可避开地面攻击。收集扎啤可为冲刺蓄能。'},
-    {id:'attack',title:'攻击房客',buttons:['attack'],
-      action:'按「攻击」击中同层的训练目标。',keys:'按 J 击中同层的训练目标。',
-      rule:'远程攻击消耗 3 点饱食度。近身攻击可直接击晕房客。'},
-    {id:'smash',title:'护送餐台',buttons:['pad-down'],
-      action:'按下键砸穿楼板，进入正式游戏。',keys:'按 ↓ 或 S 砸穿楼板，进入正式游戏。',
-      rule:'击晕本层全部房客可保住余下食物。提前下楼，房客仍可取餐。'}
+  let tutorialSeen=false, suspendedRun=null;
+  const floorTitles=['移动与下行','近战攻击','远程攻击','冲刺技能','拾取与空投','小浣熊协作'];
+  const descentNotes=[
+    '上键可起跳，避开地面攻击。',
+    '击晕本层全部房客可以保住剩余食物。提前下楼，房客仍可取餐。',
+    '远程攻击连续命中同一房客三次，可以将其击晕。',
+    '冲刺期间可再次按方向键，向另一侧发起冲撞。',
+    '空投也可能提供食物、药水或时间宝石。',
+    '小浣熊拥有两点生命。倒地后，它会留在原房间。'
   ];
+  const movementButtons=['pad-left','pad-right'];
+  const practiceInstructions={
+    move:{buttons:movementButtons,action:'按住左键或右键移动，松开即可停下。',keys:'按住 ← 或 → 移动，松开即可停下。',
+      rule:'靠近餐台上的食物可以进食，恢复饱食度。'},
+    melee:{buttons:['attack'],action:'靠近房客，按「攻击」挥动大红肠。',keys:'靠近房客，按 J 挥动大红肠。',
+      rule:'近战命中一次即可击晕房客。'},
+    ranged:{buttons:['attack'],action:'与房客拉开距离，按「攻击」发射弹丸。',keys:'与房客拉开距离，按 J 发射弹丸。',
+      rule:'远程攻击自动瞄准同层目标，每发消耗 3 点饱食度。'},
+    skill:{buttons:['dash'],action:'本层的能量已蓄满。按「冲刺」启用技能。',keys:'本层的能量已蓄满。按 Shift 启用冲刺。',
+      rule:'正式游戏中，收集扎啤可以为冲刺技能蓄能。'},
+    ram:{buttons:movementButtons,action:'按目标所在一侧的方向键，冲撞房客。',keys:'根据目标方位按 ← 或 →，冲撞房客。',
+      rule:'技能生效期间，横向冲撞可击晕沿途的房客。'},
+    pickup:{buttons:movementButtons,action:'移动至扎啤杯所在位置，拾取扎啤。',
+      rule:'正式游戏中，扎啤可用于购买补给和升级。'},
+    crate:{buttons:['pad-up'],action:'移动至空投箱下方，按上键起跳接取。',keys:'移动至空投箱下方，按 ↑ 起跳接取。',
+      rule:'本次空投提供护盾，可抵挡一次攻击。'},
+    recruit:{buttons:movementButtons,action:'靠近小浣熊，邀请它加入队伍。',
+      rule:'小浣熊会跟随 MJ，并使用远程武器支援。'},
+    assist:{buttons:[],action:'与小浣熊留在同层，观察它击晕房客。',
+      rule:'命中同一目标四次即可击晕。小浣熊的背包可保护食物。'},
+    descend:{buttons:['pad-down'],action:'按下键砸穿楼板，前往下一层。',keys:'按 ↓ 或 S 砸穿楼板，前往下一层。'}
+  };
   const keyActions={ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash',
     ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'attack'};
   try {muted=localStorage.getItem('tudios.hunger.muted')==='1'} catch {}
@@ -5172,19 +5309,21 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   function setMode(which){
     clearMovement();
-    if(which==='title'&&lesson)clearTutorial();
+    if(which==='title')clearTutorial();
     mode=which;cabinet.dataset.mode=which;carry=0;last=0;
     syncMusic();
     $('home').hidden=which!=='title';
     $('shop').hidden=which!=='shop';
     $('run').hidden=which==='title'||which==='shop';
-    $('run-tutorial').hidden=!lesson||which!=='play';
+    $('run-tutorial').hidden=!s?.practice||which!=='play';
     $('mast-name').closest('.mast').hidden=which==='shop';
     $('pause').hidden=which!=='play';
     $('mast-name').textContent=which==='title'?'Tudios Studio':'MJ 饥饿站台';
     $('sheet').hidden=which!=='paused'&&which!=='over';
     $('sheet-title').textContent=which==='over'?'本局结束':'暂停';
     $('resume').hidden=which!=='paused';$('restart').hidden=which!=='over';
+    $('tutorial-review').hidden=which!=='paused'||Boolean(s?.practice);
+    write('home-btn',suspendedRun?'返回对局':'返回标题');
     $('outcome').hidden=which!=='over';$('tally').hidden=which!=='over';
     dashHud();
     if(which==='paused')$('resume').focus({preventScroll:true});
@@ -5465,82 +5604,102 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     portalCatch:'已截获并食用传送中的食物。',portalBreak:'传送已中断。接触掉落的食物可将其送回餐台。',portalLost:'传送门已关闭，食物已传离本层。',
     sauceSpoil:'小丑已将食物变为黑巧酱糊糊。',sauceBreak:'酱壶已打翻。接触掉落的食物可将其送回餐台。'
   };
-  function showLesson(index){
-    lesson.index=index;
-    const step=lessons[index];
-    $('run-tutorial').dataset.step=step.id;
-    write('tutorial-progress',(index+1)+' / '+lessons.length);
-    write('tutorial-title',step.title);
-    write('tutorial-action',window.matchMedia('(pointer: coarse)').matches?step.action:step.keys);
-    write('tutorial-rule',step.rule);
+  function showLesson(){
+    const stage=s.practiceStage, floor=s.player.floor;
+    const card=$('run-tutorial');
+    if(card.dataset.step===stage && $('run').dataset.trainingFloor===String(floor+1))return;
+    const step=practiceInstructions[stage];
+    if(!step)return;
+    card.dataset.step=stage;
+    $('run').dataset.trainingFloor=String(floor+1);
+    write('tutorial-progress',(floor+1)+' / '+floorTitles.length);
+    write('tutorial-title',floorTitles[floor]);
+    const touch=window.matchMedia('(pointer: coarse)').matches;
+    let action=touch?step.action:(step.keys||step.action);
+    if(stage==='descend' && floor===floorTitles.length-1){
+      const destination=suspendedRun?'返回原对局':'从第 7 层开始正式游戏';
+      action=(touch?'按下键':'按 ↓ 或 S')+'砸穿楼板，'+destination+'。';
+    }
+    write('tutorial-action',action);
+    write('tutorial-rule',stage==='descend'?descentNotes[floor]:step.rule);
     for(const button of field.querySelectorAll('[data-lesson]'))delete button.dataset.lesson;
     for(const id of step.buttons)$(id).dataset.lesson='active';
-    if(step.id==='attack')engine.showPracticeTarget(s);
   }
   function clearTutorial(){
-    lesson=null;
     delete $('run').dataset.practice;
+    delete $('run').dataset.trainingFloor;
     delete $('run-tutorial').dataset.step;
     $('run-tutorial').hidden=true;
     for(const button of field.querySelectorAll('[data-lesson]'))delete button.dataset.lesson;
   }
   function finishTutorial(){
-    if(!lesson||mode!=='play')return;
+    if(!s?.practice||!(mode==='play'||mode==='paused'))return;
+    const landingX=s.player.x;
+    const saved=suspendedRun;
+    suspendedRun=null;
+    clearTutorial();
+    if(saved){
+      s=saved.state;
+      ({lastEvent,noticeUntil,priority,lastCue,snapUntil,lastRelease}=saved);
+      const box=$('feedback');
+      box.textContent=saved.text;
+      box.dataset.kind=saved.kind;
+      box.hidden=saved.hidden;
+      enterRun();
+      return;
+    }
     tutorialSeen=true;
     try{localStorage.setItem(tutorialKey,'1')}catch{}
-    clearTutorial();
     setMode('starting');
-    startRun();
+    startRun(landingX);
   }
   function practiceEvents(){
-    let landedHit=false;
     for(const e of s.events){
       if(e.id<=lastEvent)continue;
-      if(['jump','smash','sausageSwing','milkFire','milkHit','stun','eat'].includes(e.type))sound(e.type,e.dir);
-      if(e.type==='milkHit'||(e.type==='stun'&&e.attack==='sausage'))landedHit=true;
+      if(['jump','smash','sausageSwing','milkFire','milkHit','stun','eat','dash','beer','buddyJoin','buddyFire'].includes(e.type))sound(e.type,e.dir);
+      if(e.type==='floorEventWin'&&e.kind==='crate')sound(airDropRewards[e.reward].sound);
     }
     lastEvent=s.eventId;
-    switch(lessons[lesson.index].id){
-      case 'move':
-        if(Math.abs(s.player.x-lesson.startX)>=20)showLesson(1);
-        break;
-      case 'jump':
-        if(lesson.jumped&&s.player.phase==='run')showLesson(2);
-        break;
-      case 'attack':
-        if(landedHit)showLesson(3);
-        break;
-      case 'smash':
-        if(s.player.floor>lesson.startFloor)finishTutorial();
-        break;
-    }
+    if(s.practiceStage==='complete')finishTutorial();
+    else showLesson();
   }
-  function enterRun(){
+  function resetRunFeedback(){
     lastEvent=s.eventId;noticeUntil=0;priority=0;lastCue='';snapUntil=0;lastRelease=null;
     $('feedback').hidden=true;
+  }
+  function enterRun(){
     const hearts=Array.from({length:s.player.maxHp},()=>{const heart=document.createElement('i');heart.textContent='♥';return heart});
     $('hearts').replaceChildren(...hearts);
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
     setMode(document.hidden?'paused':'play');resize();hud();render(0);
   }
-  function start(){
+  function beginPractice(){
+    s=engine.createPractice();
+    $('run').dataset.practice='true';
+    write('tutorial-skip',suspendedRun?'返回对局':'跳过教程');
+    resetRunFeedback();
+    showLesson();
+    enterRun();
+  }
+  function reviewTutorial(){
+    if(starting||mode!=='paused'||s.practice)return;
+    const box=$('feedback');
+    suspendedRun={state:s,lastEvent,noticeUntil,priority,lastCue,snapUntil,lastRelease,
+      text:box.textContent,kind:box.dataset.kind||'',hidden:box.hidden};
+    unlockAudio();
+    beginPractice();
+  }
+  function start(alwaysPractice=false){
     if(starting||(mode!=='title'&&mode!=='over'))return;
     unlockAudio();
     window.GameplayMusic.beginRun(audioCtx,!muted&&!document.hidden&&!windowBlurred);
     try{tutorialSeen ||= localStorage.getItem(tutorialKey)==='1';}catch{}
-    if(!tutorialSeen){
-      s=engine.createPractice();
-      lesson={index:0,startX:s.player.x,startFloor:s.player.floor,jumped:false};
-      $('run').dataset.practice='true';
-      showLesson(0);
-      enterRun();
-      return;
-    }
-    startRun();
+    if(alwaysPractice||!tutorialSeen)beginPractice();
+    else startRun();
   }
-  async function startRun(){
+  async function startRun(landingX){
     starting=true;
-    const menuButtons=['start','restart','shop-open','home-btn'].map($);
+    const menuButtons=['start','restart','shop-open','home-btn','tutorial-open'].map($);
     for(const button of menuButtons)button.disabled=true;
     let supplies=[],claimFailed=false;
     try{supplies=await window.BeerCurrency.takeSupplies();}
@@ -5549,27 +5708,22 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       starting=false;
       for(const button of menuButtons)button.disabled=false;
     }
-    s=engine.create(supplies,window.BeerCurrency.shopSnapshot().levels);
+    s=engine.create(supplies,window.BeerCurrency.shopSnapshot().levels,{startFloor:6,x:landingX});
+    resetRunFeedback();
     enterRun();sound('delivery');
     if(claimFailed)notice('本局补给领取失败。已购补给仍保存在商店。','start',5,3.1);
   }
   function act(action){
     if(mode!=='play')return;
-    if(lesson){
-      if(action!==lessons[lesson.index].id)return;
-      unlockAudio();
-      if(engine.act(s,action)&&action==='jump')lesson.jumped=true;
-      practiceEvents();hud();
-      return;
-    }
     if((action==='dashLeft'||action==='dashRight')&&engine.dashSkillRemaining(s)<=0)return;
     unlockAudio();
     if(engine.act(s,action)&&action==='dash'){
       const held=currentDirection();
       if(held)engine.act(s,held<0?'dashLeft':'dashRight');
-      else notice('按左键或右键可冲撞房客。','action',4,1.4);
+      else if(!s.practice)notice('按左键或右键可冲撞房客。','action',4,1.4);
     }
-    events();hud();
+    if(s.practice)practiceEvents();else events();
+    if(mode==='play')hud();
   }
   function finish(){
     $('outcome').textContent=s.over==='hunger'?'因持续饥饿，生命值已耗尽。':'生命值已耗尽。';
@@ -5581,7 +5735,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!last)last=t;
     const elapsed=Math.min(.10,Math.max(0,(t-last)/1000));last=t;carry+=elapsed;
     while(carry>=1/60&&!s.over){engine.step(s,1/60);carry-=1/60}
-    if(lesson)practiceEvents();else events();
+    if(s.practice)practiceEvents();else events();
     if(mode!=='play')return;
     hud();render(elapsed);if(s.over)finish();
   }
@@ -5644,8 +5798,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     });
   }
   bindMenuButton('start',start);bindMenuButton('restart',start);bindMenuButton('resume',resume);
+  bindMenuButton('tutorial-open',()=>start(true));bindMenuButton('tutorial-review',reviewTutorial);
   bindMenuButton('tutorial-skip',finishTutorial);
-  bindMenuButton('home-btn',()=>{setMode('title');$('start').focus({preventScroll:true})});
+  bindMenuButton('home-btn',()=>{
+    if(suspendedRun){finishTutorial();return;}
+    setMode('title');$('start').focus({preventScroll:true});
+  });
   bindMenuButton('shop-open',enterShop);
   bindMenuButton('shop-close',leaveShop);
   window.addEventListener('popstate',syncShopRoute);
