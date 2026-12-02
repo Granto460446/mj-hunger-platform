@@ -765,6 +765,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     <div class="supply-offer"><strong class="supply-price"></strong><button type="button"></button></div>
   </li>
 </template>
+<audio id="game-music" data-src="music/come-and-get-your-love-aab86c686d13.mp3" preload="none" loop aria-hidden="true"></audio>
 <script>/* Room currency, resident rewards and the local draft-beer wallet. */
 (() => {
   'use strict';
@@ -4401,6 +4402,71 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 </script>
 <script>(() => {
   'use strict';
+  const track = document.getElementById('game-music');
+  let gate = null;
+  let priming = false;
+  let retryAt = 0;
+
+  function prepare(context) {
+    if (!track.hasAttribute('src')) track.src = track.dataset.src;
+    if (!gate && context?.createMediaElementSource) {
+      // The same gesture unlocks the effects context and this streaming track.
+      // A silent gain lets the shop claim finish before the first audible note.
+      try {
+        const level = context.createGain();
+        level.gain.value = 0;
+        level.connect(context.destination);
+        context.createMediaElementSource(track).connect(level);
+        gate = level;
+        track.muted = false;
+      } catch { /* Native playback is sufficient when Web Audio is unavailable. */ }
+    }
+  }
+
+  function audible(on) {
+    // The game asset is already mixed below the effects. Unity keeps the same
+    // balance on iOS, where the hardware controls the media element's volume.
+    if (gate) gate.gain.value = on ? 1 : 0;
+    else track.muted = !on;
+  }
+
+  function play() {
+    if (track.error) {
+      if (performance.now() < retryAt) return;
+      retryAt = performance.now() + 8000;
+      track.load();
+    }
+    if (track.paused) track.play()?.catch(() => {});
+  }
+
+  window.GameplayMusic = {
+    beginRun(context, allowAudio) {
+      priming = allowAudio;
+      track.pause();
+      if (track.currentTime > 0) track.currentTime = 0;
+      if (!allowAudio) return;
+      prepare(context);
+      audible(false);
+      play(); // Called directly by the Start/Restart gesture, before any await.
+    },
+    resume(context) {
+      prepare(context);
+      if (priming) {
+        if (track.currentTime > 0) track.currentTime = 0;
+        priming = false;
+      }
+      audible(true);
+      play();
+    },
+    pause() {
+      audible(false);
+      track.pause();
+    }
+  };
+})();
+</script>
+<script>(() => {
+  'use strict';
   const $=id=>document.getElementById(id);
   const cabinet=$('cabinet'), field=$('field'), canvas=$('world'), ctx=canvas.getContext('2d',{alpha:false});
   const engine=window.PlatformEngine, art=window.PlatformArt;
@@ -4408,6 +4474,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const diners={hulk:'浩克',thanos:'灭霸',strange:'奇异大专',joker:'小丑',ironman:'钢铁侠'};
   let s,mode='title',viewW=420,viewH=530,last=0,carry=0,lastEvent=0,noticeUntil=0,priority=0;
   let audioCtx=null, muted=false, lastCue='', snapUntil=0;
+  let windowBlurred=false;
   const touches=new Map();
   let starting=false;
   const keyActions={ArrowLeft:'dashLeft',KeyA:'dashLeft',ArrowRight:'dashRight',KeyD:'dashRight',
@@ -4424,8 +4491,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       const Audio=window.AudioContext||window.webkitAudioContext;
       if(!Audio)return;
       audioCtx ||= new Audio();
-      if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+      if(audioCtx.state==='suspended'||audioCtx.state==='interrupted')audioCtx.resume().catch(()=>{});
     }catch{}
+  }
+  function syncMusic(){
+    if(mode==='play'&&!muted&&!document.hidden&&!windowBlurred)window.GameplayMusic.resume(audioCtx);
+    else window.GameplayMusic.pause();
   }
   function blip(from,to,duration,shape,volume,delay=0){
     if(muted||!audioCtx||audioCtx.state!=='running')return;
@@ -4481,6 +4552,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function setMode(which){
     clearMovement();
     mode=which;cabinet.dataset.mode=which;carry=0;last=0;
+    syncMusic();
     $('home').hidden=which!=='title';
     $('shop').hidden=which!=='shop';
     $('run').hidden=which==='title'||which==='shop';
@@ -4734,6 +4806,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   async function start(){
     if(starting||(mode!=='title'&&mode!=='over'))return;
     unlockAudio();
+    window.GameplayMusic.beginRun(audioCtx,!muted&&!document.hidden&&!windowBlurred);
     starting=true;
     const menuButtons=['start','restart','shop-open','home-btn'].map($);
     for(const button of menuButtons)button.disabled=true;
@@ -4748,7 +4821,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const hearts=Array.from({length:s.player.maxHp},()=>{const heart=document.createElement('i');heart.textContent='♥';return heart});
     $('hearts').replaceChildren(...hearts);
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
-    setMode('play');resize();hud();render(0);sound('delivery');
+    setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
     const openingControls=window.matchMedia('(pointer: coarse)').matches
       ? '上滑起跳，下滑砸楼。收满 '+s.player.dashCost+' 杯扎啤可开启冲刺。'
       : '↑ 起跳，↓ 砸楼。扎啤充满后按 Shift，再按 ← → 冲刺。';
@@ -4843,7 +4916,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   window.addEventListener('hashchange',syncShopRoute);
   bindMenuButton('pause',pause);
   bindMenuButton('sound',()=>{muted=!muted;try{localStorage.setItem('tudios.hunger.muted',muted?'1':'0')}catch{}
-    updateSoundButton();if(!muted){unlockAudio();sound('eat')}});
+    updateSoundButton();if(!muted){unlockAudio();sound('eat')}syncMusic()});
   window.addEventListener('shopPurchase',()=>{unlockAudio();sound('beer')});
   const dashButton=$('dash');
   dashButton.addEventListener('click',e=>{if(e.detail===0)act('dash')});
@@ -4880,6 +4953,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   field.addEventListener('pointerup',e=>{
     const touch=touches.get(e.pointerId);
     if(!touch)return;
+    if(!muted&&mode==='play'){unlockAudio();syncMusic()}
     move(e);
     touches.delete(e.pointerId);
     if(touch.tapSkill&&!touch.action&&!dashButton.disabled&&dashButton.contains(document.elementFromPoint(e.clientX,e.clientY))){
@@ -4901,11 +4975,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(mode!=='play')return;
     if(e.code==='Space'&&e.target===dashButton)return;
     const action=keyActions[e.code];
-    if(action){e.preventDefault();if(!e.repeat)act(action)}
+    if(action){e.preventDefault();if(!e.repeat){act(action);syncMusic()}}
   });
-  window.addEventListener('blur',clearMovement);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-  window.addEventListener('pagehide',pause);
+  window.addEventListener('blur',()=>{windowBlurred=true;clearMovement();syncMusic()});
+  window.addEventListener('focus',()=>{windowBlurred=false;syncMusic()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();syncMusic()}});
+  window.addEventListener('pagehide',()=>{pause();window.GameplayMusic.pause()});
   function resizeGame(){if(!$('run').hidden){resize();render(0)}}
   if(window.ResizeObserver)new ResizeObserver(resizeGame).observe(field);
   window.addEventListener('resize',resizeGame);
