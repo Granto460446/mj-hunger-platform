@@ -702,7 +702,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <span id="hunger-status" hidden><b>饥饿</b><span id="hunger-clock"></span></span>
     </div>
     <div class="play-field" id="field">
-      <canvas id="world" role="img" aria-label="左右滑动移动，向上滑动起跳，向下滑动砸楼。启用冲刺技能后，左右滑动可冲撞房客。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘支持方向键及 WASD，按 J 攻击，按 Shift 启用冲刺。"></canvas>
+      <canvas id="world" role="img" aria-label="每次左右滑动可短距离迈步，向上滑动起跳，向下滑动砸楼。启用冲刺技能后，左右滑动可远距离冲撞房客。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘支持方向键及 WASD，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
         <strong id="floor-event-title"></strong>
@@ -1412,8 +1412,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   'use strict';
   const HEIGHT = 150, HOLD = 2.75, TRAVEL = 1.05, STOP = HOLD + TRAVEL;
   const FIRST_DISPATCH = 6, PERIOD = 8, CATCH_TIME = 1.2, MOVE_SPEED = 155, MAX_HP = 3;
-  const DRAG_SPEED = 260, DRAG_BURST = 42;
   const DASH_DISTANCE = 252, DASH_DURATION = 0.27;
+  const STEP_DISTANCE = DASH_DISTANCE / 3, STEP_DURATION = .21;
   const CHEW_TIME = 1.8, START_PHASE = HOLD + 0.08;
   const HUNGER_THRESHOLD = .10, HUNGER_INTERVAL = 5;
   const runtime = typeof window === 'undefined' ? globalThis : window;
@@ -1660,7 +1660,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       route: {elapsed: START_PHASE}, roomSeed,
       events: [], trays: [], guards: [], bolts: [], drops: [], returns: [], smashed: [],
       companionShots: [], milkShots:[], companion:createBuddy(firstBuddyFloor, 1), previousCompanion:null,
-      player: {x: 106, y: ground(0), dir: 1, moveDir:0, dragInput:0, dragCredit:DRAG_BURST, walking: false, walkTime: 0,
+      player: {x: 106, y: ground(0), dir: 1, moveDir:0, stride:null, walking: false, walkTime: 0,
         dash: null, dashTrail: 0, queuedDash: 0, dashSkillUntil: 0,
         dashCharge:0, dashCost:stats.dashCost, dashDuration:stats.dashDuration, attackReadyAt:0, attackMotion:null,
         floor: 0, hp:stats.hp, maxHp:stats.hp, full:stats.full - 44, maxFull:stats.full, hungerClock:0,
@@ -1692,7 +1692,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const dashSkillRemaining = s => Math.max(0, s.player.dashSkillUntil - s.time);
 
   function cancelMove(s) {
-    s.player.dragInput = 0;
+    s.player.stride = null;
     s.player.dash = null;
     s.player.queuedDash = 0;
     s.player.dashTrail = 0;
@@ -1723,31 +1723,52 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function setMove(s,dir) {
     const p=s.player;
     p.moveDir=(!s.over && !s.warp && (dir===-1 || dir===1)) ? dir : 0;
+    if (p.moveDir) p.stride=null;
     if (!p.moveDir) p.walking=false;
   }
 
-  function dragBy(s, distance) {
-    const p = s.player;
-    if (s.over || s.warp || p.phase === 'smash' || p.headMotion === 'dive' || dashSkillRemaining(s) > 0) return;
-    if (Number.isFinite(distance)) p.dragInput += distance;
+  function startStride(s, dir) {
+    const p=s.player;
+    if (dashSkillRemaining(s)>0 || p.phase==='smash' || p.headMotion==='dive') return false;
+    if ((dir<0 && p.x<=26) || (dir>0 && p.x>=394)) return false;
+    if (p.stride?.dir===dir) {
+      p.stride.queued=true;
+    } else {
+      p.stride={dir,startX:p.x,elapsed:0,duration:STEP_DURATION,queued:false};
+    }
+    p.dir=dir;
+    return true;
+  }
+
+  function strideX(stride, seconds) {
+    const progress=Math.min(stride.queued ? 2 : 1, (stride.elapsed+seconds)/stride.duration);
+    const whole=Math.floor(progress), t=progress-whole;
+    // Start promptly and ease into a planted foot at the end of each stride.
+    const distance=(whole+t+t*t*(1-t))*STEP_DISTANCE;
+    return clamp(stride.startX+stride.dir*distance,26,394);
   }
 
   function predictPlayerX(s, seconds) {
     const p = s.player, skillTime = Math.min(dashSkillRemaining(s), seconds);
+    if (p.stride) {
+      const stride=p.stride, pace=p.headMotion==='rebound' ? .38 : 1;
+      const remaining=((stride.queued ? 2 : 1)*stride.duration-stride.elapsed)/pace;
+      return clamp(strideX(stride,seconds*pace)+p.moveDir*MOVE_SPEED*Math.max(0,seconds-remaining),26,394);
+    }
     const x = p.dash && skillTime > 0 ? dashX(p.dash, skillTime) : p.x;
     const walkTime = seconds - skillTime;
-    const drag = skillTime > 0 ? 0 : clamp(p.dragInput, -p.dragCredit, p.dragCredit);
-    return clamp(x + drag + p.moveDir * MOVE_SPEED * walkTime,26,394);
+    return clamp(x + p.moveDir * MOVE_SPEED * walkTime,26,394);
   }
 
   function act(s, action) {
     const p = s.player;
     if (s.over || s.warp) return false;
     if (action === 'attack') return runtime.PlatformCombat?.attack(s,note,stunGuard) ?? false;
+    if (action === 'stepLeft' || action === 'stepRight') return startStride(s,action==='stepLeft' ? -1 : 1);
     if (action === 'dash') {
       if (p.dashCharge < p.dashCost || dashSkillRemaining(s) > 0) return false;
       p.dashCharge = 0;
-      p.dragInput = 0;
+      p.stride = null;
       p.dashSkillUntil = s.time + p.dashDuration;
       return true;
     }
@@ -1903,11 +1924,6 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 
   function movePlayer(s, dt) {
     const p = s.player;
-    // Consume a swipe inside the physics step so pickups see the swept path.
-    // Spare walking distance makes a short flick responsive without a dash or release inertia.
-    p.dragCredit = Math.min(DRAG_BURST, p.dragCredit + DRAG_SPEED * dt);
-    const drag = clamp(p.dragInput, -p.dragCredit, p.dragCredit);
-    p.dragInput = 0;
     const skillActive = dashSkillRemaining(s) > 0;
     if (!skillActive && (p.dash || p.queuedDash)) cancelMove(s);
     p.walking = false;
@@ -1937,20 +1953,31 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     // Keep the leading boot on target during a head dive.
     const pace = p.headMotion === 'dive' ? 0 : p.headMotion === 'rebound' ? 0.38 : 1;
     const oldX = p.x;
+    const wasStepping = !!p.stride;
     if (p.dash) {
       const dash = p.dash;
       p.x = dashX(dash, dt);
       dash.elapsed += dt;
       p.dashTrail = 1;
       if (dash.elapsed >= dash.duration || p.x === 26 || p.x === 394) p.dash = null;
-    } else if (!skillActive && pace > 0 && (drag || p.moveDir)) {
-      const distance = drag || p.moveDir * MOVE_SPEED * dt;
-      p.dir = Math.sign(distance);
-      p.x = clamp(p.x + distance * pace,26,394);
-      if (drag) p.dragCredit -= Math.abs(p.x - oldX);
+    } else if (p.stride) {
+      const stride=p.stride;
+      p.x=strideX(stride,dt*pace);
+      stride.elapsed+=dt*pace;
+      if (p.x===26 || p.x===394) p.stride=null;
+      else if (stride.elapsed>=stride.duration) {
+        if (stride.queued) {
+          stride.startX+=stride.dir*STEP_DISTANCE;
+          stride.elapsed-=stride.duration;
+          stride.queued=false;
+        } else p.stride=null;
+      }
+    } else if (!skillActive && pace > 0 && p.moveDir) {
+      p.dir=p.moveDir;
+      p.x=clamp(p.x+p.moveDir*MOVE_SPEED*dt*pace,26,394);
     }
     if (p.phase === 'run' && p.x !== oldX) {
-      p.walking = true;
+      p.walking = !wasStepping || !!p.stride;
       p.walkTime += Math.abs(p.x - oldX) / 99;
     }
     if (p.phase === 'jump') {
@@ -2097,7 +2124,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   function hurt(s, x, source) {
     if (runtime.FloorEvents?.block(s, source, note)) return;
     const p = s.player;
-    if (p.dash) cancelMove(s);
+    if (p.dash || p.stride) cancelMove(s);
     p.hp = Math.max(0, p.hp - 1); p.invul = 1.9; p.dir = p.x < x ? -1 : 1;
     p.x = clamp(p.x + p.dir * 13, 26, 394);
     note(s, 'hit', p.x, p.y - 28, {source, floor: p.floor});
@@ -2666,7 +2693,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
 
   runtime.PlatformEngine =
-    {create, step, act, setMove, dragBy, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
+    {create, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
       setViewport, isGuardVisible, sweptContact, hungerCountdown};
 })();
 </script>
@@ -3940,9 +3967,12 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const motion=actor.attackMotion,attackAge=motion?t-motion.startedAt:Infinity;
     const attacking=attackAge>=0&&attackAge<.28;
     c.save();c.translate(x,y);c.scale((attacking?motion.dir:dir||1)*scale,scale);
-    const dash=actor.dash;
-    // One forceful stride through a dash, independent of the distance travelled.
-    const walkTime=dash?(.12+1.08*dash.elapsed/dash.duration)/runCadence:actor.walkTime??t;
+    const dash=actor.dash, step=actor.stride;
+    const stepProgress=step?step.elapsed/step.duration:0;
+    const push=step?Math.sin(Math.PI*stepProgress):0;
+    // Give each swipe one push-off and one landing, even at a high movement speed.
+    const walkTime=dash?(.12+1.08*dash.elapsed/dash.duration)/runCadence:
+      step?(.08+.88*stepProgress)/runCadence:actor.walkTime??t;
     const phase=walkTime*runCadence*2*Math.PI,cycle=Math.sin(phase),vy=actor.vy||0;
     const air=pose==='jump',slam=pose==='smash'||actor.headMotion==='dive',run=!air&&!slam;
     const falling=air?Math.max(-1,Math.min(1,vy/390)):0;
@@ -3951,8 +3981,8 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     const impact=impactPulse(age)*strength,aftershock=impactPulse(age-.028)*strength;
     const contact=age>=0?Math.max(0,1-age/.16):0;
     const idle=run&&!dash&&actor.walking===false;
-    const drive=dash?1:actor.dashTrail||0;
-    const planted=idle?1:dash?0:contact;
+    const drive=dash?1:Math.max(actor.dashTrail||0,.46*push);
+    const planted=idle?1:dash?0:step?1-push:contact;
     const stride=run?1-planted:0,descending=vy>=0||actor.headMotion==='rebound';
     const poseName=slam?'smash':dash&&run?'dash':pose;
     mjLeg(c,false,walkTime,poseName,descending,planted,falling);mjLeg(c,true,walkTime,poseName,descending,planted,falling);
@@ -5237,7 +5267,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
     setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
     const openingControls=window.matchMedia('(pointer: coarse)').matches
-      ? '左右滑动移动，上滑起跳，下滑砸楼。点按攻击键出招。'
+      ? '左右滑动可短距离迈步，上滑起跳，下滑砸楼。点按攻击键出招。'
       : '← → 移动，↑ 起跳，↓ 砸楼，J 攻击。蓄能完成后按 Shift 冲刺。';
     notice(claimFailed?'本局补给领取失败。已购补给仍保存在商店。':openingControls,'start',claimFailed?5:0,3.1);
   }
@@ -5390,16 +5420,15 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!horizontal&&ay<=ax*1.12)return;
     if(horizontal&&steeringPointer!==null&&steeringPointer!==e.pointerId)return;
     const walking=horizontal&&engine.dashSkillRemaining(s)<=0;
-    const action=walking?'walk':horizontal?(dx<0?'dashLeft':'dashRight'):(dy<0?'jump':'smash');
+    const action=horizontal?(walking?'step':'dash')+(dx<0?'Left':'Right'):(dy<0?'jump':'smash');
     const threshold=Math.max(14,Math.min(24,viewW*.05));
     if(action!==touch.action){
       if(Math.max(ax,ay)<(walking&&!touch.control?10:threshold))return;
       touch.action=action;
       touch.tap=false;
       if(horizontal)steeringPointer=e.pointerId;
-      if(!walking)act(action);
+      act(action);
     }
-    if(walking)engine.dragBy(s,dx*420/viewW);
     // Track the tip of this stroke so the finger can immediately turn a corner.
     touch.x=e.clientX;touch.y=e.clientY;
   }
