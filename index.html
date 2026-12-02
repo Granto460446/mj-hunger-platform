@@ -30,6 +30,27 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
 .home,.run{flex:1;min-height:0;display:flex;flex-direction:column}
 .cta{background:#ffb63d;color:#25281e;border:2px solid #27312a;border-radius:3px;box-shadow:0 3px 0 #27312a;min-height:46px;width:100%;padding:7px 15px;font-size:20px;font-weight:900}
 .run{background:var(--coal)}
+#run-tutorial{
+  position:relative;flex:none;padding:9px 14px 10px;border-bottom:1px solid #987a48;
+  background:linear-gradient(105deg,#293e3d,#18292e);
+}
+#cabinet:not([data-mode="play"]) #run-tutorial{display:none}
+#run[data-practice="true"] :is(#tray-status,#companion-hud,.status-strip,#floor-event,#feedback){display:none}
+.tutorial-heading{display:flex;align-items:center;gap:9px;min-height:27px;padding-right:74px}
+#tutorial-progress{
+  flex:none;padding:2px 7px;border-radius:3px;color:#292d22;background:#f4c477;
+  font:750 14px/1.2 "Bahnschrift",sans-serif;font-variant-numeric:tabular-nums;
+}
+#tutorial-title{margin:0;color:var(--paper);font-size:20px;font-weight:800;line-height:1.3}
+#tutorial-action{margin:6px 0 2px;color:#fff3d8;font-size:16px;font-weight:700;line-height:1.4}
+#tutorial-rule{margin:0;color:#c4d1c8;font-size:14px;font-weight:550;line-height:1.45}
+#tutorial-skip{
+  position:absolute;top:1px;right:8px;min-height:44px;padding:0 8px;border:0;background:transparent;
+  color:#e2e6d7;font-size:14px;text-decoration:underline;text-decoration-color:#84938b;text-underline-offset:3px;
+}
+#dpad button[data-lesson="active"],#attack[data-lesson="active"]{
+  outline:2px solid #ffd082;outline-offset:2px;border-color:#f4c477;
+}
 .instrument{flex:none;display:flex;align-items:center;gap:clamp(9px,3vw,18px);padding:8px 14px;min-height:64px;background:linear-gradient(100deg,#213a3e,#182a30);border-bottom:2px solid #a47c43}
 .storey{flex:none;display:flex;align-items:baseline;gap:2px;min-width:54px;color:var(--amber)}
 .storey strong{font:800 clamp(28px,4.3vh,41px)/1 "Bahnschrift Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.storey span{font-size:13px}
@@ -139,6 +160,11 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   .play-field{--control-level:8px}
   #dpad{--key-size:44px}
   .feedback{bottom:auto;top:8px;left:auto;right:8px;transform:none;max-width:41%}
+  #cabinet:has(#run[data-practice="true"]){width:min(100%,max(380px,80dvh))}
+  #run[data-practice="true"] .instrument{display:none}
+  #run-tutorial{padding:3px 10px 6px}
+  #tutorial-title{font-size:18px}
+  #tutorial-action{margin-top:3px;font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 
@@ -736,6 +762,17 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       <span id="digest-status" hidden><b>消化速度 ×2</b><span id="digest-clock"></span></span>
       <span id="hunger-status" hidden><b>饥饿</b><span id="hunger-clock"></span></span>
     </div>
+    <section id="run-tutorial" aria-label="操作教程" hidden>
+      <div id="tutorial-copy" aria-live="polite" aria-atomic="true">
+        <div class="tutorial-heading">
+          <span id="tutorial-progress"></span>
+          <h2 id="tutorial-title"></h2>
+        </div>
+        <p id="tutorial-action"></p>
+        <p id="tutorial-rule"></p>
+      </div>
+      <button type="button" id="tutorial-skip">跳过教程</button>
+    </section>
     <div class="play-field" id="field">
       <canvas id="world" role="img" aria-label="按住十字键的左键或右键移动，松开即停。按上键起跳，按下键砸楼。启用冲刺技能后，按左键或右键向相应方向冲撞。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘可使用方向键或 WASD 控制角色，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="floor-event" hidden>
@@ -1720,6 +1757,31 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     return s;
   }
 
+  function createPractice() {
+    const s = create();
+    s.practice = true;
+    s.guards.length = 0;
+    s.events.length = 0;
+    s.eventId = 0;
+    // Keep one loaded table at the starting floor while the controls are being taught.
+    for (const tray of [s.route, s.routeTray]) {
+      tray.elapsed = 0;
+      positionTray(tray, 0);
+    }
+    s.routeTray.previousY = s.routeTray.y;
+    return s;
+  }
+
+  function showPracticeTarget(s) {
+    if (!s.practice || s.guards.length) return;
+    const p = s.player;
+    const target = createRoommate(s.roomSeed, 1, 0);
+    const side = p.x < 210 ? 1 : -1;
+    const x = p.x + side * 110;
+    Object.assign(target, {kind:'hulk', floor:p.floor, x, homeX:x, dir:-side, facing:-side});
+    s.guards.push(target);
+  }
+
   // During a jump the leading boot is ahead of the player's centre. Relative
   // to our feet anchor, these planes intersect Hulk's hair and the guard's cap.
   const headPlane = g => ground(g.floor) - (isTall(g) ? 68 : 56);
@@ -1916,7 +1978,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (p.floor===g.floor && !s.warp && g.floor>s.departedThrough && stopAhead(s,g.floor) &&
         roomCleared(s,g.floor)) s.pendingStops.set(g.floor,{cleared:true});
     note(s, 'stun', g.x, base - 54, {floor: g.floor, residentId:g.id, guestKind:g.kind, attack});
-    runtime.BeerCurrency?.dropOnStun(s, g, note);
+    if (!s.practice) runtime.BeerCurrency?.dropOnStun(s, g, note);
     if (g.portal) {
       const v = g.portal;
       g.portal = null;
@@ -1952,8 +2014,10 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     p.smashDelay = Math.max(0, p.smashDelay - dt);
     if (s.warp) {advanceWarp(s); return;}
     if (p.full >= p.maxFull - .1) p.sated = true;
-    const accelerated = clamp(p.digestionUntil - (s.time - dt), 0, dt);
-    p.full = Math.max(0, p.full - (dt + accelerated) * 2.8);
+    if (!s.practice) {
+      const accelerated = clamp(p.digestionUntil - (s.time - dt), 0, dt);
+      p.full = Math.max(0, p.full - (dt + accelerated) * 2.8);
+    }
     if (p.sated && p.full <= p.maxFull * .88) p.sated = false;
     if (s.shopBentoReady && p.full <= p.maxFull * .4) {
       s.shopBentoReady = false;
@@ -2483,6 +2547,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
         const dish = arrangeDishes(tray.foods).find((food, slot) => food && served(s, food) && near(foodX(slot), p.x, 30));
         if (dish) eat(s, tray.foods.splice(tray.foods.indexOf(dish), 1)[0]);
       }
+      if (s.practice) continue;
       storeDish(s, tray);
       for (const g of s.guards) {
         if (tray.role==='main' && tray.serving && g.floor===tray.floor) {
@@ -2765,19 +2830,28 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if (!wasWarping && !s.warp && !s.over) updateHunger(s, dt);
   }
 
+  function practiceTick(s, dt) {
+    s.time += dt;
+    movePlayer(s, dt);
+    advanceCamera(s, dt);
+    runtime.PlatformCombat?.advance(s, dt, rangedHit);
+    updateFoods(s);
+  }
+
   function step(s, dt) {
     if (!Number.isFinite(dt) || dt <= 0 || s.over) return;
     // Stable collision windows even on low-refresh devices; caller freezes dt
     // when backgrounded. Larger simulation steps are also accepted for QA.
+    const advance = s.practice ? practiceTick : tick;
     while (dt > 0.000001 && !s.over) {
       const slice = Math.min(1 / 60, dt);
-      tick(s,slice);
+      advance(s,slice);
       dt -= slice;
     }
   }
 
   runtime.PlatformEngine =
-    {create, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
+    {create, createPractice, showPracticeTarget, step, act, setMove, cancelMove, dashSkillRemaining, predictPlayerX, ground, foodX, arrangeDishes, roomLayout,
       setViewport, isGuardVisible, sweptContact, hungerCountdown};
 })();
 </script>
@@ -4669,7 +4743,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     c.save();c.scale(sc,sc);c.translate(shake,-top);
     backdrop(c,top,height,s);
     window.FloorEventArt?.room(c,s);
-    window.BeerCurrency?.draw(c,s,top,height);
+    if (!s.practice) window.BeerCurrency?.draw(c,s,top,height);
     const visibleTrays=traysInView(s,top,top+height),front=[];
     const main=visibleTrays.find(v=>v.car.role==='main');
     for(const v of visibleTrays){
@@ -5005,6 +5079,22 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   const directions=new Map();
   const directionKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
   let starting=false;
+  const tutorialKey='tudios.hunger.tutorial.v1';
+  let tutorialSeen=false, lesson=null;
+  const lessons=[
+    {id:'move',title:'水平移动',buttons:['pad-left','pad-right'],
+      action:'按住十字键的左键或右键移动，松开即停。',keys:'按住 ← 或 → 移动，松开即停。',
+      rule:'靠近餐台上的食物即可进食，恢复饱食度。'},
+    {id:'jump',title:'跳跃闪避',buttons:['pad-up'],
+      action:'按上键起跳。',keys:'按 ↑ 或 W 起跳。',
+      rule:'跳跃可避开地面攻击。收集扎啤可为冲刺蓄能。'},
+    {id:'attack',title:'攻击房客',buttons:['attack'],
+      action:'按「攻击」击中同层的训练目标。',keys:'按 J 击中同层的训练目标。',
+      rule:'远程攻击消耗 3 点饱食度。近身攻击可直接击晕房客。'},
+    {id:'smash',title:'护送餐台',buttons:['pad-down'],
+      action:'按下键砸穿楼板，进入正式游戏。',keys:'按 ↓ 或 S 砸穿楼板，进入正式游戏。',
+      rule:'击晕本层全部房客可保住余下食物。提前下楼，房客仍可取餐。'}
+  ];
   const keyActions={ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash',
     ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'attack'};
   try {muted=localStorage.getItem('tudios.hunger.muted')==='1'} catch {}
@@ -5082,11 +5172,13 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
   }
   function setMode(which){
     clearMovement();
+    if(which==='title'&&lesson)clearTutorial();
     mode=which;cabinet.dataset.mode=which;carry=0;last=0;
     syncMusic();
     $('home').hidden=which!=='title';
     $('shop').hidden=which!=='shop';
     $('run').hidden=which==='title'||which==='shop';
+    $('run-tutorial').hidden=!lesson||which!=='play';
     $('mast-name').closest('.mast').hidden=which==='shop';
     $('pause').hidden=which!=='play';
     $('mast-name').textContent=which==='title'?'Tudios Studio':'MJ 饥饿站台';
@@ -5373,10 +5465,80 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     portalCatch:'已截获并食用传送中的食物。',portalBreak:'传送已中断。接触掉落的食物可将其送回餐台。',portalLost:'传送门已关闭，食物已传离本层。',
     sauceSpoil:'小丑已将食物变为黑巧酱糊糊。',sauceBreak:'酱壶已打翻。接触掉落的食物可将其送回餐台。'
   };
-  async function start(){
+  function showLesson(index){
+    lesson.index=index;
+    const step=lessons[index];
+    $('run-tutorial').dataset.step=step.id;
+    write('tutorial-progress',(index+1)+' / '+lessons.length);
+    write('tutorial-title',step.title);
+    write('tutorial-action',window.matchMedia('(pointer: coarse)').matches?step.action:step.keys);
+    write('tutorial-rule',step.rule);
+    for(const button of field.querySelectorAll('[data-lesson]'))delete button.dataset.lesson;
+    for(const id of step.buttons)$(id).dataset.lesson='active';
+    if(step.id==='attack')engine.showPracticeTarget(s);
+  }
+  function clearTutorial(){
+    lesson=null;
+    delete $('run').dataset.practice;
+    delete $('run-tutorial').dataset.step;
+    $('run-tutorial').hidden=true;
+    for(const button of field.querySelectorAll('[data-lesson]'))delete button.dataset.lesson;
+  }
+  function finishTutorial(){
+    if(!lesson||mode!=='play')return;
+    tutorialSeen=true;
+    try{localStorage.setItem(tutorialKey,'1')}catch{}
+    clearTutorial();
+    setMode('starting');
+    startRun();
+  }
+  function practiceEvents(){
+    let landedHit=false;
+    for(const e of s.events){
+      if(e.id<=lastEvent)continue;
+      if(['jump','smash','sausageSwing','milkFire','milkHit','stun','eat'].includes(e.type))sound(e.type,e.dir);
+      if(e.type==='milkHit'||(e.type==='stun'&&e.attack==='sausage'))landedHit=true;
+    }
+    lastEvent=s.eventId;
+    switch(lessons[lesson.index].id){
+      case 'move':
+        if(Math.abs(s.player.x-lesson.startX)>=20)showLesson(1);
+        break;
+      case 'jump':
+        if(lesson.jumped&&s.player.phase==='run')showLesson(2);
+        break;
+      case 'attack':
+        if(landedHit)showLesson(3);
+        break;
+      case 'smash':
+        if(s.player.floor>lesson.startFloor)finishTutorial();
+        break;
+    }
+  }
+  function enterRun(){
+    lastEvent=s.eventId;noticeUntil=0;priority=0;lastCue='';snapUntil=0;lastRelease=null;
+    $('feedback').hidden=true;
+    const hearts=Array.from({length:s.player.maxHp},()=>{const heart=document.createElement('i');heart.textContent='♥';return heart});
+    $('hearts').replaceChildren(...hearts);
+    $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
+    setMode(document.hidden?'paused':'play');resize();hud();render(0);
+  }
+  function start(){
     if(starting||(mode!=='title'&&mode!=='over'))return;
     unlockAudio();
     window.GameplayMusic.beginRun(audioCtx,!muted&&!document.hidden&&!windowBlurred);
+    try{tutorialSeen ||= localStorage.getItem(tutorialKey)==='1';}catch{}
+    if(!tutorialSeen){
+      s=engine.createPractice();
+      lesson={index:0,startX:s.player.x,startFloor:s.player.floor,jumped:false};
+      $('run').dataset.practice='true';
+      showLesson(0);
+      enterRun();
+      return;
+    }
+    startRun();
+  }
+  async function startRun(){
     starting=true;
     const menuButtons=['start','restart','shop-open','home-btn'].map($);
     for(const button of menuButtons)button.disabled=true;
@@ -5387,18 +5549,19 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
       starting=false;
       for(const button of menuButtons)button.disabled=false;
     }
-    s=engine.create(supplies,window.BeerCurrency.shopSnapshot().levels);lastEvent=s.eventId;noticeUntil=0;priority=0;lastCue='';snapUntil=0;lastRelease=null;
-    const hearts=Array.from({length:s.player.maxHp},()=>{const heart=document.createElement('i');heart.textContent='♥';return heart});
-    $('hearts').replaceChildren(...hearts);
-    $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
-    setMode(document.hidden?'paused':'play');resize();hud();render(0);sound('delivery');
-    const openingControls=window.matchMedia('(pointer: coarse)').matches
-      ? '按住十字键的左键或右键移动，按上键起跳，按下键砸楼。'
-      : '← → 移动，↑ 起跳，↓ 砸楼，J 攻击。蓄能完成后按 Shift 冲刺。';
-    notice(claimFailed?'本局补给领取失败。已购补给仍保存在商店。':openingControls,'start',claimFailed?5:0,3.1);
+    s=engine.create(supplies,window.BeerCurrency.shopSnapshot().levels);
+    enterRun();sound('delivery');
+    if(claimFailed)notice('本局补给领取失败。已购补给仍保存在商店。','start',5,3.1);
   }
   function act(action){
     if(mode!=='play')return;
+    if(lesson){
+      if(action!==lessons[lesson.index].id)return;
+      unlockAudio();
+      if(engine.act(s,action)&&action==='jump')lesson.jumped=true;
+      practiceEvents();hud();
+      return;
+    }
     if((action==='dashLeft'||action==='dashRight')&&engine.dashSkillRemaining(s)<=0)return;
     unlockAudio();
     if(engine.act(s,action)&&action==='dash'){
@@ -5418,7 +5581,9 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     if(!last)last=t;
     const elapsed=Math.min(.10,Math.max(0,(t-last)/1000));last=t;carry+=elapsed;
     while(carry>=1/60&&!s.over){engine.step(s,1/60);carry-=1/60}
-    events();hud();render(elapsed);if(s.over)finish();
+    if(lesson)practiceEvents();else events();
+    if(mode!=='play')return;
+    hud();render(elapsed);if(s.over)finish();
   }
   function resume(){if(mode==='paused'){unlockAudio();setMode('play');resize()}}
   function pause(){if(mode==='play')setMode('paused')}
@@ -5479,6 +5644,7 @@ button:active{filter:brightness(.87)}button:disabled{cursor:default}
     });
   }
   bindMenuButton('start',start);bindMenuButton('restart',start);bindMenuButton('resume',resume);
+  bindMenuButton('tutorial-skip',finishTutorial);
   bindMenuButton('home-btn',()=>{setMode('title');$('start').focus({preventScroll:true})});
   bindMenuButton('shop-open',enterShop);
   bindMenuButton('shop-close',leaveShop);
