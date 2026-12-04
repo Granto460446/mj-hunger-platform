@@ -199,6 +199,9 @@ button[data-lesson="active"] > .lesson-ring{
 #reward-sheet{overflow:auto}
 #reward-sheet .sheet-body{margin:auto}
 #reward-sheet .sheet-cap{background:linear-gradient(90deg,#82d6b6 0 24%,#607772 24%)}
+#reward-sheet[data-source="boss"] .sheet-cap{background:linear-gradient(90deg,#edbc59 0 24%,#8b7956 24%)}
+#reward-sheet[data-source="boss"] #reward-copy::before{content:'♥';display:inline-block;color:#ffd267;margin-right:5px}
+#attack.counter-ready{outline:2px solid #ffd77d;box-shadow:0 0 12px #ffb54488}
 #reward-sheet h2{font-size:28px;margin-bottom:7px}
 #reward-copy{color:#d8e4d9;font-size:14px}
 #reward-choices{display:grid;gap:8px}
@@ -1753,6 +1756,80 @@ button[data-lesson="active"] > .lesson-ring{
   runtime.ReturnChallenge = {isFloor, enter, update, skip, choose};
 })();
 </script>
+<script>/* Combat and food-recovery upgrades last for one run. */
+(() => {
+  'use strict';
+  const root=typeof window==='undefined'?globalThis:window;
+  const names={guard:'护餐',volley:'连射',counter:'反击'};
+  const reserveNames={guard:'应急护盾',volley:'口粮补充',counter:'冲刺整备'};
+  const reserveCopy={guard:'立即获得可抵挡一次攻击的护盾，持续 8 秒。',volley:'立即补满饱食度。',counter:'立即充满冲刺技能。'};
+  function nextChoice(s,id){
+    const rank=(s.bossBoons?.levels[id]||0)+1;
+    if(rank>3)return {id,title:reserveNames[id],description:reserveCopy[id]};
+    const descriptions={
+      guard:'每层首次将房客抢走的食物送回餐台，获得 '+(2+2*rank)+' 秒护盾，可抵挡一次攻击。',
+      volley:'远射连续命中同一目标三次，恢复 '+rank+' 点饱食度。',
+      counter:'起跳躲过攻击后，本层下一次近战命中增加 '+rank+' 杯冲刺能量，对首领额外造成 '+rank+' 点伤害。'
+    };
+    return {id,title:names[id]+' · '+['I','II','III'][rank-1],description:descriptions[id]};
+  }
+  function offer(s,room){
+    if(s.practice||s.over||room.rewardOffered)return;
+    room.rewardOffered=true;
+    s.bossBoonOffer={floor:room.floor,offers:Object.keys(names).map(id=>nextChoice(s,id))};
+    root.PlatformEngine.cancelMove(s);
+    s.player.moveDir=0;
+  }
+  function choose(s,id){
+    if(!s.bossBoonOffer||s.over||!s.bossBoonOffer.offers.some(o=>o.id===id))return false;
+    const b=s.bossBoons??={levels:{guard:0,volley:0,counter:0},guardFloors:new Set(),counterFloor:null,volleyTarget:null,hits:0};
+    if(b.levels[id]<3)b.levels[id]++;
+    else if(id==='guard')s.eventWardUntil=Math.max(s.eventWardUntil||0,s.time+8);
+    else if(id==='volley')s.player.full=s.player.maxFull;
+    else s.player.dashCharge=s.player.dashCost;
+    s.bossBoonOffer=null;
+    return true;
+  }
+  function rescued(s,source,floor,note){
+    const b=s.bossBoons,rank=b?.levels.guard;
+    if(!rank||b.guardFloors.has(floor)||(source!=='hand'&&source!=='portalBreak'))return;
+    b.guardFloors.add(floor);
+    s.eventWardUntil=Math.max(s.eventWardUntil||0,s.time+2+2*rank);
+    note(s,'boonGuard',s.player.x,s.player.y-42,{floor});
+  }
+  function shot(s,g,note){
+    const b=s.bossBoons,rank=b?.levels.volley;
+    if(!rank||s.player.floor!==g.floor||s.warp)return;
+    if(b.volleyTarget!==g.id){b.volleyTarget=g.id;b.hits=0;}
+    if(++b.hits<3)return;
+    b.hits=0;
+    const amount=Math.min(rank,s.player.maxFull-s.player.full);
+    if(amount>0){
+      s.player.full+=amount;
+      note(s,'boonVolley',g.x,root.PlatformEngine.ground(g.floor)-48,{floor:g.floor,amount});
+    }
+  }
+  function dodged(s,note){
+    const b=s.bossBoons,p=s.player;
+    if(!b?.levels.counter||p.phase!=='jump'||s.warp||p.invul>0||b.counterFloor===p.floor)return;
+    b.counterFloor=p.floor;
+    note(s,'boonCounterReady',p.x,p.y-36,{floor:p.floor});
+  }
+  function counter(s,g,note){
+    const b=s.bossBoons,p=s.player;
+    if(!b?.levels.counter||b.counterFloor!==p.floor||p.floor!==g.floor)return 0;
+    b.counterFloor=null;
+    const gain=b.levels.counter;
+    p.dashCharge=Math.min(p.dashCost,p.dashCharge+gain);
+    note(s,'boonCounter',g.x,p.y-32,{floor:p.floor,amount:gain});
+    return gain;
+  }
+  function leave(s){
+    if(s.bossBoons){s.bossBoons.counterFloor=null;s.bossBoons.volleyTarget=null;s.bossBoons.hits=0;}
+  }
+  root.BossBoons={offer,choose,rescued,shot,dodged,counter,leave};
+})();
+</script>
 <script>/* Iron-floor encounters, measured in the same world coordinates as ordinary rooms. */
 (() => {
   'use strict';
@@ -1862,12 +1939,12 @@ button[data-lesson="active"] > .lesson-ring{
     room.action={kind,casterId:caster.id,x,dir,zones,startedAt:s.time,fireAt,
       endsAt:fireAt+(kind==='bolts'?1.95:.42),fired:0};
   }
-  function hit(s,g,attack,note){
+  function hit(s,g,attack,note,counter=0){
     if(!g?.boss)return false;
     if(g.bossDown||s.warp||s.over||s.player.floor!==g.floor)return true;
     const room=s.bossRooms.get(g.floor),a=room.action;
     const power=attack==='dash'?4:['sausage','floor','slam','head','jump','stomp'].includes(attack)?3:1;
-    const amount=Math.min(power,g.bossHp);
+    const amount=Math.min(power+counter,g.bossHp);
     g.bossHp-=amount;
     g.bossFlashUntil=s.time+.19;
     note(s,'bossHit',g.x,ground(g.floor)-(g.lift||0)-45,{floor:g.floor,residentId:g.id,
@@ -1883,7 +1960,9 @@ button[data-lesson="active"] > .lesson-ring{
     if(room.action?.casterId===g.id){room.action=null;room.nextAt=s.time+1.4;}
     if(room.members.every(m=>m.bossDown)){
       room.status='cleared';room.shots=[];room.action=null;
+      room.goldHeart={x:clamp(g.x,30,390),y:ground(room.floor)-26,spawnedAt:s.time,claimedAt:null};
       note(s,'bossClear',210,ground(room.floor)-25,{floor:room.floor});
+      runtime.BossBoons?.offer(s,room);
     }
     return false;
   }
@@ -1892,6 +1971,7 @@ button[data-lesson="active"] > .lesson-ring{
     room.shots=room.shots.filter(b=>{
       const old=b.x;b.x+=b.dir*b.speed*dt;
       if(b.x < -18 || b.x > 438)return false;
+      if((old-p.x)*b.dir<0&&(b.x-p.x)*b.dir>=0&&p.y<b.y-9)runtime.BossBoons?.dodged(s,note);
       if(p.invul>0||p.y<b.y-9||p.y-60>b.y+6||
          Math.min(old,b.x)>p.x+16||Math.max(old,b.x)<p.x-16)return true;
       if(b.kind==='digest'){
@@ -1926,15 +2006,35 @@ button[data-lesson="active"] > .lesson-ring{
       if(!runtime.FloorEvents?.block(s,'portal',note))
         warpUp(s,room.floor-2,{x:a.zones[0].x,y:base-18,dir:a.dir});
     }else if(a.kind==='sigils'||p.y>=base-24)hurt(s,caster.x,caster.kind);
+    else if(a.kind==='slam')runtime.BossBoons?.dodged(s,note);
   }
-  function tick(s,dt,host){
+  function goldHeartPosition(heart,time){
+    const age=Math.max(0,time-heart.spawnedAt);
+    const rise=age<.45?20*Math.sin(Math.PI*age/.45):2*Math.sin((age-.45)*3);
+    return {x:heart.x,y:heart.y-rise};
+  }
+  function collectGoldHeart(s,room,oldX,oldY,oldFloor,note){
+    const h=room.goldHeart,p=s.player;
+    if(!h||h.claimedAt!==null||p.hp>=p.maxHp||s.time-h.spawnedAt<.45)return;
+    const pos=goldHeartPosition(h,s.time);
+    const fromX=oldFloor===room.floor?oldX:p.x,fromY=oldFloor===room.floor?oldY:p.y;
+    if(!runtime.PlatformEngine.sweptContact(fromX,fromY,p.x,p.y,pos.x-28,pos.x+28,pos.y-4,pos.y+64))return;
+    const amount=p.maxHp-p.hp;
+    p.hp=p.maxHp;h.claimedAt=s.time;
+    note(s,'goldHeartPickup',pos.x,pos.y,{floor:room.floor,hp:p.hp,amount});
+  }
+  function tick(s,dt,host,oldX,oldY,oldFloor){
     if(s.practice)return;
     const p=s.player,room=s.bossRooms?.get(p.floor)??null;
     if(s.bossRoom!==room||s.warp){
       if(s.bossRoom){s.bossRoom.action=null;s.bossRoom.shots=[];s.bossRoom.entered=false;}
       s.bossRoom=s.warp?null:room;
     }
-    if(!room||s.warp||room.status==='cleared'||s.over)return;
+    if(!room||s.warp||s.over)return;
+    if(room.status==='cleared'){
+      collectGoldHeart(s,room,oldX,oldY,oldFloor,host.note);
+      return;
+    }
     if(!room.entered){room.entered=true;room.nextAt=s.time+1.6;}
     if(s.freezeFloor===room.floor&&s.freezeUntil>s.time){
       room.nextAt+=dt;
@@ -1967,7 +2067,7 @@ button[data-lesson="active"] > .lesson-ring{
     }
     if(s.time>=a.endsAt){room.action=null;room.nextAt=s.time+1.1;}
   }
-  runtime.BossRooms={ground,floorAtY,kind,isBossFloor,spawn,locked,hit,tick};
+  runtime.BossRooms={ground,floorAtY,kind,isBossFloor,spawn,locked,hit,tick,goldHeartPosition};
 })();
 </script>
 <script>/* MJ 饥饿站台. All positions are world pixels. Times are seconds. */
@@ -2382,7 +2482,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function setMove(s,dir) {
     const p=s.player;
-    if (s.returnChallenge?.status === 'reward') dir = 0;
+    if (s.bossBoonOffer || s.returnChallenge?.status === 'reward') dir = 0;
     p.moveDir=(!s.over && !s.warp && (dir===-1 || dir===1)) ? dir : 0;
     if (!p.moveDir) p.walking=false;
   }
@@ -2396,7 +2496,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function act(s, action) {
     const p = s.player;
-    if (s.returnChallenge?.status === 'reward' || (s.returnChallenge?.status === 'returning' && action === 'smash')) return false;
+    if (s.bossBoonOffer || s.returnChallenge?.status === 'reward' || (s.returnChallenge?.status === 'returning' && action === 'smash')) return false;
     if (s.over || s.warp) return false;
     if (s.practice) {
       const stage=s.practiceStage;
@@ -2486,6 +2586,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function impact(s) {
+    runtime.BossBoons?.leave(s);
     const p = s.player;
     leaveDiningRoom(s,p.floor);
     p.floor++;
@@ -2501,6 +2602,7 @@ button[data-lesson="active"] > .lesson-ring{
   function warpUp(s, floor, gate) {
     const p = s.player, b = s.companion;
     if(s.warp||!Number.isInteger(floor)||floor<0||floor>=p.floor)return;
+    runtime.BossBoons?.leave(s);
     releaseAnt(s);
     leaveDiningRoom(s,p.floor);
     cancelMove(s);
@@ -2554,7 +2656,8 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function stunGuard(s, g, attack, bossHitResolved=false) {
-    if (g.boss && !bossHitResolved && runtime.BossRooms.hit(s,g,attack,note)) return;
+    const counter=attack==='sausage'?(runtime.BossBoons?.counter(s,g,note)??0):0;
+    if (g.boss && !bossHitResolved && runtime.BossRooms.hit(s,g,attack,note,counter)) return;
     const p = s.player, base = ground(g.floor);
     witness(s, g);
     g.blockedThrough = Math.max(g.blockedThrough, g.seenWave);
@@ -2567,7 +2670,7 @@ button[data-lesson="active"] > .lesson-ring{
     if (!g.boss && p.floor===g.floor && !s.warp && g.floor>s.departedThrough && stopAhead(s,g.floor) &&
         roomCleared(s,g.floor)) s.pendingStops.set(g.floor,{cleared:true});
     note(s, 'stun', g.x, base - 54, {floor: g.floor, residentId:g.id, guestKind:g.kind, attack});
-    if (!s.practice) runtime.BeerCurrency?.dropOnStun(s, g, note);
+    if (!s.practice && !g.boss) runtime.BeerCurrency?.dropOnStun(s, g, note);
     if (g.portal) {
       const v = g.portal;
       g.portal = null;
@@ -2744,6 +2847,7 @@ button[data-lesson="active"] > .lesson-ring{
           } else {
             if (buddyInReach) hurtBuddy(s, g.kind);
             if (inReach && p.invul <= 0) hurt(s, g.x, g.kind);
+            else if(level&&p.phase==='jump'&&!low&&near(p.x,g.x,69))runtime.BossBoons?.dodged(s,note);
             if (s.over) return;
           }
         }
@@ -2802,6 +2906,7 @@ button[data-lesson="active"] > .lesson-ring{
     };
     if (!s.warp && s.companion.status==='active' && connects(s.companion)) hurtBuddy(s,g.kind);
     if (level && connects(s.player)) hurt(s,g.x,g.kind);
+    else if(level&&s.player.phase==='jump'&&connects({...s.player,y:base}))runtime.BossBoons?.dodged(s,note);
   }
 
   function pursuePlayer(g, target, dt) {
@@ -2880,6 +2985,8 @@ button[data-lesson="active"] > .lesson-ring{
       const mjTime = p.phase === 'smash' ? Infinity :
         contact(p, trackMotion ? oldPX : p.x, trackMotion ? oldPY : p.y, 14, 64);
       const buddyTime = b.kind!=='spell' && buddy.status === 'active' ? contact(buddy,buddy.x,buddy.y,12,36) : Infinity;
+      if(mjTime===Infinity&&buddyTime===Infinity&&p.floor===b.floor&&p.phase==='jump'&&p.y<b.y-b.radius&&
+          (b.previousX-(trackMotion?oldPX:p.x))*b.dir<0&&(b.x-p.x)*b.dir>=0)runtime.BossBoons?.dodged(s,note);
       if (buddyTime < Infinity && (buddyTime < mjTime || (buddyTime === mjTime && (buddy.x-p.x)*b.dir<=0))) hurtBuddy(s, 'cannon');
       else if (mjTime < Infinity) {
         if (b.kind==='spell') {
@@ -3051,6 +3158,7 @@ button[data-lesson="active"] > .lesson-ring{
       v.food.rescueUntil = s.time + 0.8;
       const destination = returnFood(s, v.food, tray);
       s.returns.splice(i, 1);
+      runtime.BossBoons?.rescued(s,v.source,v.floor,note);
       note(s, v.source === 'leftover' ? 'courseLand' : 'rescueLand', v.x, v.y, {...foodInfo(v.food, destination.floor),
         fromFloor: v.floor, source: v.source, slot: v.food.slot, targetSlot: v.targetSlot,
         overflow: v.overflow, trayId: destination.id, amount: destination.foods.length});
@@ -3340,6 +3448,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function rangedHit(s,g,source,y) {
     if (g.boss && (g.bossDown || s.warp || s.over || s.player.floor!==g.floor)) return;
+    if(source==='milk')runtime.BossBoons?.shot(s,g,note);
     const buddy=source==='rocket';
     const ant=source==='ant';
     if (s.practiceStage==='ranged' && source==='milk') s.practiceStage='descend';
@@ -3504,7 +3613,7 @@ button[data-lesson="active"] > .lesson-ring{
     rooms(s);
     const oldPX = s.player.x, oldPY = s.player.y, oldFloor = s.player.floor, wasWarping = !!s.warp;
     moveAndRam(s, dt);
-    if (s.over) return;
+    if (s.over || s.bossBoonOffer) return;
     if (s.shopShieldReady && !s.warp && s.guards.some(g => g.floor === s.player.floor)) {
       s.shopShieldReady = false;
       runtime.FloorEvents.applyReward(s, 'shield', note);
@@ -3517,7 +3626,8 @@ button[data-lesson="active"] > .lesson-ring{
     runtime.PlatformCombat?.advance(s,dt,rangedHit);
     shootBuddy(s, dt);
     moveAnt(s,dt);
-    runtime.BossRooms?.tick(s,dt,{note,hurt,warpUp});
+    if(s.bossBoonOffer)return;
+    runtime.BossRooms?.tick(s,dt,{note,hurt,warpUp},oldPX,oldPY,oldFloor);
     if (s.over) return;
     updateGuards(s, dt);
     if (s.over) return;
@@ -3619,7 +3729,7 @@ button[data-lesson="active"] > .lesson-ring{
     // Stable collision windows even on low-refresh devices; caller freezes dt
     // when backgrounded. Larger simulation steps are also accepted for QA.
     const advance = s.practice ? practiceTick : tick;
-    while (dt > 0.000001 && !s.over && s.returnChallenge?.status !== 'reward') {
+    while (dt > 0.000001 && !s.over && !s.bossBoonOffer && s.returnChallenge?.status !== 'reward') {
       const slice = Math.min(1 / 60, dt);
       advance(s,slice);
       dt -= slice;
@@ -4879,7 +4989,56 @@ button[data-lesson="active"] > .lesson-ring{
     }
     c.restore();
   }
-  window.PlatformBossArt={room,deck,telegraphs,pose,badge,overlay};
+  const heartOutline='M0 15 C-7 10-17 4-17-4 C-17-14-6-18 0-9 C6-18 17-14 17-4 C17 4 7 10 0 15Z';
+  let goldHeartPath;
+  function glint(c,x,y,size){
+    line(c,[x,y-size,x+size*.23,y-size*.2,x+size*.79,y,x+size*.23,y+size*.2,
+      x,y+size,x-size*.23,y+size*.2,x-size*.79,y,x-size*.23,y-size*.2],null,0,'#ffefaa');
+  }
+  function heartReward(c,s,top,height){
+    if(!s.bossRooms?.size)return;
+    const B=window.BossRooms;
+    const first=Math.max(0,Math.floor(B.floorAtY(top-55)));
+    const last=Math.ceil(B.floorAtY(top+height+55));
+    for(let f=first;f<=last;f++){
+      const heart=s.bossRooms.get(f)?.goldHeart;
+      if(!heart)continue;
+      const picked=heart.claimedAt!=null,age=s.time-(picked?heart.claimedAt:heart.spawnedAt);
+      if(age<0||(picked&&age>=.58))continue;
+      const pos=B.goldHeartPosition(heart,picked?heart.claimedAt:s.time);
+      c.save();c.translate(pos.x,pos.y);c.lineJoin='round';c.lineCap='round';
+      if(picked){
+        const q=age/.58;
+        c.globalAlpha=1-q;
+        ring(c,0,0,9+23*q,7+17*q,'#ffdd79',2*(1-q)+.6);
+        for(let i=0;i<7;i++){
+          const a=turn*i/7-.9,r=9+22*q;
+          glint(c,Math.cos(a)*r,Math.sin(a)*r-6*q,3.8*(1-q)+.6);
+        }
+      }else{
+        const shadowY=B.ground(f)-pos.y-2;
+        ring(c,0,shadowY,14,3.1,'#c399478c',1,'#3c332d73');
+        glow(c,0,0,25,'rgba(255,213,91,.49)');
+        const beat=1+.033*Math.sin(age*4);
+        c.scale(beat,beat);
+        goldHeartPath ||= new Path2D(heartOutline);
+        const gold=c.createLinearGradient(-6,-14,7,16);
+        gold.addColorStop(0,'#fff0a5');gold.addColorStop(.35,'#ffd855');
+        gold.addColorStop(.68,'#edac28');gold.addColorStop(1,'#b66b19');
+        c.fillStyle=gold;c.fill(goldHeartPath);
+        c.save();c.clip(goldHeartPath);
+        line(c,[-20,0,-8,3,0,15,-4,4],null,0,'#dc8d20');
+        line(c,[15,-7,9,2,0,15,17,7],null,0,'#c8801c');
+        line(c,[-12,-6,-10,-9,-7,-10,-5,-9],'#fff8cc',2.5);
+        c.restore();
+        c.strokeStyle='#4d391f';c.lineWidth=2.4;c.stroke(goldHeartPath);
+        glint(c,14,-11,3.8+Math.sin(age*4.5));
+        glint(c,-18,5,2.2+.7*Math.cos(age*4.5));
+      }
+      c.restore();
+    }
+  }
+  window.PlatformBossArt={room,deck,telegraphs,pose,badge,overlay,heartReward};
 })();
 </script>
 <script>/* Wall fittings are part of the backdrop; all playable space remains unobstructed. */
@@ -6127,6 +6286,7 @@ button[data-lesson="active"] > .lesson-ring{
     window.FloorEventArt?.overlay(c,s,food);
     courseChanges(c,s);
     window.BeerCurrency?.drawRewards(c,s,top,height);
+    window.PlatformBossArt?.heartReward(c,s,top,height);
     markedServing=null;
     c.restore();
   }
@@ -6645,16 +6805,21 @@ button[data-lesson="active"] > .lesson-ring{
     return picked;
   }
   function showRewards(){
-    const box=$('reward-choices');
-    box.replaceChildren(...s.returnChallenge.offers.map(option=>{
+    const box=$('reward-choices'),boss=Boolean(s.bossBoonOffer);
+    const offer=boss?s.bossBoonOffer:s.returnChallenge;
+    $('reward-sheet').dataset.source=boss?'boss':'return';
+    write('reward-title',boss?'首领战利品':'归还完成');
+    write('reward-copy',boss?'金色爱心已掉落，拾取可回满生命。请选择一项本局强化。':'选择一项本局奖励。');
+    box.replaceChildren(...offer.offers.map(option=>{
       const button=document.createElement('button'),name=document.createElement('strong'),detail=document.createElement('span');
       button.type='button';button.dataset.reward=option.id;
       name.textContent=option.title;detail.textContent=option.description;
       button.append(name,detail);
       button.addEventListener('click',()=>{
-        if(mode!=='reward'||!window.ReturnChallenge.choose(s,option.id))return;
+        const rewards=boss?window.BossBoons:window.ReturnChallenge;
+        if(mode!=='reward'||!rewards.choose(s,option.id))return;
         setMode(document.hidden||windowBlurred?'paused':'play');hud();resize();render(0);
-        sound('rescueLand');notice('已获得「'+option.title+'」。','result',6);
+        sound('rescueLand');notice('已获得「'+option.title+'」。','result',boss?8:6);
       });
       return button;
     }));
@@ -6752,6 +6917,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(!track.hidden)track.firstElementChild.style.transform='scaleX('+Math.max(0,1-e.progress)+')';
   }
   function hud(){
+    $('attack').classList.toggle('counter-ready',s.bossBoons?.counterFloor===s.player.floor);
     const p=s.player,hp=Math.max(0,p.hp),full=Math.round(p.full),percent=Math.round(100*p.full/p.maxFull);
     companionHud();floorEventHud();bossHud();dashHud();window.BeerCurrency?.updateHud(s);
     write('floor',String(s.player.floor+1).padStart(2,'0'));
@@ -6870,6 +7036,14 @@ button[data-lesson="active"] > .lesson-ring{
             {color:'#ffcf68',textShadow:'0 0 0 transparent'}],360);
         }
         if(e.type==='heartPickup')sound('eat');
+        if(e.type==='goldHeartPickup'){
+          sound('eat');blip(880,1320,.20,'sine',.045,.11);
+          notice('已拾取金色爱心，生命恢复至 '+e.hp+'/'+s.player.maxHp+'。','result',9,2);
+        }
+        if(e.type==='boonGuard')notice('护餐生效，已获得护盾。','result',6);
+        if(e.type==='boonVolley')notice('连射生效，饱食度已恢复。','result',4);
+        if(e.type==='boonCounterReady')notice('反击就绪。下一次近战命中将触发强化。','result',5);
+        if(e.type==='boonCounter')notice('反击命中。','result',5);
         if(e.type==='antJoin'){sound('buddyJoin');notice('蚁人已加入队伍，可潜入房客体内持续攻击。','result',6,2);}
         if(e.type==='challengeBurn'){sound('hit');notice('楼层灼烧，生命值减少半格。','hit',6);}
         if(e.type==='challengeLate')notice('菜品已全部归还，楼层灼烧已解除。','result',6);
@@ -7164,12 +7338,12 @@ button[data-lesson="active"] > .lesson-ring{
     requestAnimationFrame(frame);if(mode!=='play')return;
     if(!last)last=t;
     const elapsed=Math.min(.10,Math.max(0,(t-last)/1000));last=t;carry+=elapsed;
-    while(carry>=1/60&&!s.over&&s.returnChallenge?.status!=='reward'){engine.step(s,1/60);carry-=1/60}
+    while(carry>=1/60&&!s.over&&!s.bossBoonOffer&&s.returnChallenge?.status!=='reward'){engine.step(s,1/60);carry-=1/60}
     if(s.practice)practiceEvents();else events();
     if(mode!=='play')return;
     hud();render(elapsed);
     if(s.over)finish();
-    else if(s.returnChallenge?.status==='reward')showRewards();
+    else if(s.bossBoonOffer||s.returnChallenge?.status==='reward')showRewards();
   }
   function resume(){if(mode==='paused'){unlockAudio();setMode('play');resize()}}
   function pause(){if(mode==='play')setMode('paused')}
