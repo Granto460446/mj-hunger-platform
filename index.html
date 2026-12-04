@@ -95,7 +95,9 @@ button[data-lesson="active"] > .lesson-ring{
 .feedback[data-kind="action"]{border-color:#ffc477}.feedback[data-kind="result"]{border-color:#8edbb9}
 .feedback[data-kind="snap"]{border-color:#dfa6ff;color:#f4d3ff}
 .next-tray.snapped #countdown{color:#f2bdff}
-.meter-line.digesting #foodbar:not(.low) i{background:#e6aa77}
+.meter-line.digesting{color:#c3edaa}
+.meter-line.digesting #foodbar{border-color:#b3d691}
+.meter-line.digesting #foodbar:not(.low) i{background:repeating-linear-gradient(115deg,#8dd066 0 5px,#bce790 5px 8px)}
 #floor-event{
   --event-color:#f6bf78;position:absolute;left:8px;top:8px;display:grid;
   width:max-content;min-width:116px;max-width:56%;gap:2px;padding:5px 10px 6px 9px;
@@ -106,13 +108,21 @@ button[data-lesson="active"] > .lesson-ring{
 #floor-event[data-kind="portal"]{--event-color:#ffb060}
 #floor-event[data-kind="return"]{--event-color:#8ee3c9}
 #floor-event[data-kind="burn"]{--event-color:#ff9676}
-#boss-panel{position:absolute;inset:7px 8px auto;background:#152426f0;border:1px solid #667871;border-top:2px solid #dfad6d;padding:5px 9px;color:#fff1d7;pointer-events:none}
-#boss-health{display:flex;gap:14px}
-.boss-meter{display:grid;flex:1;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;font-size:12px}
-.boss-meter i{height:5px;background:#4b4541;border-radius:2px;overflow:hidden}
-.boss-meter i::before{content:'';display:block;background:#ec9a69;width:var(--hp,100%);height:100%}
-.boss-meter small{font-variant-numeric:tabular-nums;font-size:11px}
-#boss-instruction{margin:2px 0 0;font-size:12px;line-height:1.35}
+#boss-panel{position:absolute;inset:5px 7px auto;pointer-events:none;color:#fff1d7}
+#boss-health{display:flex;gap:5px}
+.boss-meter{--accent:#b2c5af;flex:1;min-width:0;min-height:44px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 5px;align-content:center;align-items:center;gap:4px 5px;padding:5px 9px 6px;background:#17292df5;color:#e7e4d8;border:1px solid #667b79;border-radius:4px;pointer-events:auto;text-align:left}
+.boss-meter[data-boss="thanos"]{--accent:#dbb5f3}
+.boss-meter[data-boss="hulk"]{--accent:#b3df94}
+.boss-meter[data-boss="strange"]{--accent:#efb784}
+.boss-meter b{font-size:14px;line-height:1.15}
+.boss-meter[aria-pressed="true"]{border-color:#ffdc88;box-shadow:inset 0 2px #e9b95b}
+.target-marker{display:block;width:10px;height:10px;border:1px solid #a0afa8;border-radius:50%}
+[aria-pressed="true"]>.target-marker{border:2px solid #ffda87;background:#ffda87;box-shadow:inset 0 0 0 2px #273b3a}
+.boss-meter:disabled{opacity:.65}
+.boss-meter i{grid-row:2;grid-column:1/-1;height:5px;background:#4d5552;border-radius:2px;overflow:hidden}
+.boss-meter i::before{content:'';display:block;background:var(--accent);width:var(--hp,100%);height:100%;transition:width .12s linear}
+.boss-meter small{grid-column:3;grid-row:1;font-variant-numeric:tabular-nums;font-size:11px}
+#boss-instruction{width:fit-content;max-width:100%;margin:2px 0 0;padding:2px 6px;background:#17272bef;color:#f1ebd9;font-size:12px;line-height:1.35}
 #floor-event-title{color:var(--event-color);font-size:14px;line-height:1.2}
 #floor-event-hint{font-size:12px}
 #floor-event[data-kind="crate"]{grid-template-columns:39px minmax(0,1fr);align-items:center;column-gap:7px;min-width:156px;max-width:min(220px,65%);padding:5px 9px 5px 6px}
@@ -121,17 +131,22 @@ button[data-lesson="active"] > .lesson-ring{
 #floor-event[data-kind="crate"] #floor-event-hint{align-self:start}
 #event-track{width:100%;height:3px;margin-top:2px;background:#60706a}
 #event-track i{display:block;height:100%;background:var(--event-color);transform-origin:left}
-.status-strip{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:3px 8px;background:#192c2b;border-bottom:1px solid #47615a}
+.status-strip{flex:none;display:flex;align-items:stretch;flex-wrap:wrap;gap:4px;padding:4px 8px;background:#142525;border-bottom:1px solid #43564c}
 .status-strip:not(:has(>span:not([hidden]))){display:none}
-.status-strip>span{display:grid;grid-template-columns:auto max-content;column-gap:4px;align-items:center;white-space:nowrap;font-size:13px;line-height:1.2}
-.status-strip .gear-icon{width:32px;height:32px;display:block;grid-row:1 / 3}
-.status-strip>span>span{font-size:12px;font-variant-numeric:tabular-nums;color:#e0e3d6}
-.status-strip>#digest-status{display:inline-flex;gap:5px}
-.status-strip>#ant-status{display:inline-flex;gap:5px;color:#efb3a8}
-.status-strip>#hunger-status{display:inline-flex;gap:5px;color:#ffae99}
-@media(max-width:360px){.status-strip{column-gap:7px;padding-inline:6px}}
-#double-beer-status{color:#ffcf74}#latiao-status{color:#ffa38b}#gem-status{color:#9ae9b9}
-#ward-status{color:#b4e9e5}#digest-status{color:#ddc0e6}
+.status-strip>span{--accent:#e7c494;position:relative;display:grid;grid-template-columns:26px max-content;grid-template-rows:auto auto;column-gap:4px;align-content:center;align-items:center;padding:3px 7px 4px 3px;border:1px solid #62736a;border-radius:4px;background:#263a36;color:var(--accent);white-space:nowrap;font-size:12px;line-height:1.13}
+.status-strip :is(.gear-icon,.status-icon){width:26px;height:26px;display:block;grid-row:1 / 3}
+.status-strip>span>span{font-size:11px;font-variant-numeric:tabular-nums;color:#e0e9db}
+.status-strip>[data-phase="active"]::after{content:"";position:absolute;bottom:0;left:2px;right:2px;height:2px;background:linear-gradient(to right,var(--accent) var(--remaining),transparent var(--remaining))}
+.status-strip>[data-phase="ended"]{filter:saturate(.38);background:#28362e}
+.status-strip>#digest-status{--accent:#c3f48b;border-color:#7fae65;background:#2c4933}
+.status-strip>#hunger-status{--accent:#ffc4a8;border-color:#aa735e;background:#4a352f}
+.status-strip>#ward-status{--accent:#aedfe0}
+.status-strip>#double-beer-status{--accent:#ffd782}
+.status-strip>#gem-status{--accent:#9fe0bc}
+.status-strip>#latiao-status,.status-strip>#ant-status{--accent:#f5b6a2}
+.status-announcement{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:360px){.status-strip{padding-inline:5px}.status-strip>span{padding-right:5px;grid-template-columns:23px max-content}.status-strip :is(.gear-icon,.status-icon){width:23px;height:24px}}
+@media(prefers-reduced-motion:no-preference){.status-strip>[data-phase="active"]{animation:effect-on .35s ease-out}@keyframes effect-on{from{box-shadow:inset 0 0 0 2px var(--accent)}to{box-shadow:inset 0 0 0 0 transparent}}}
 .play-field{--control-level:clamp(40px,12%,82px)}
 #dpad{
   --key-size:clamp(44px,11vw,50px);
@@ -820,16 +835,26 @@ button[data-lesson="active"] > .lesson-ring{
       <span id="buddy-rest" hidden></span>
       <span class="companion-bag">背包 <b id="buddy-bag">0/3</b></span>
     </div>
-    <div class="status-strip" aria-label="生效中的状态">
-      <span id="ant-status" hidden><b>蚁人</b><span id="ant-action"></span></span>
+    <div class="status-strip" role="group" aria-label="角色状态与补给">
+      <span id="digest-status" hidden>
+        <svg class="status-icon" aria-hidden="true" viewBox="0 0 36 36">
+          <path d="M18 3v5c0 3 1 5 4 4 3-2 7-1 9 3 4 9-4 17-13 16-4 0-5-3-8-3-2 0-2 3-2 5H4c0-6 2-10 7-11 4-1 7 1 8-3 1-2 0-4-2-5-3-2-4-4-4-7V3z" fill="#a6e56f" stroke="#233e30" stroke-width="1.8"/>
+          <path d="M23 17q4-2 5 1m-8 7q5 1 8-4" fill="none" stroke="#42773f" stroke-linecap="round" stroke-width="2"/>
+          <path d="m2 12 4 4-4 4m5-8 4 4-4 4" fill="none" stroke="#efffce" stroke-width="2" stroke-linejoin="round"/>
+        </svg><b>消化加速</b><span id="digest-clock"></span>
+      </span>
+      <span id="hunger-status" hidden>
+        <svg class="status-icon" aria-hidden="true" viewBox="0 0 36 36"><path d="M3 18h30c-1 7-6 11-13 12v2h-5v-2C8 29 4 25 3 18z" fill="#db9472" stroke="#573d39" stroke-width="1.7"/><path d="M5 18h26M10 24l5 2" fill="none" stroke="#ffe2bb" stroke-linecap="round" stroke-width="2"/><path d="M18 3v7m0 4h.1" fill="none" stroke="#ffb9a1" stroke-width="3" stroke-linecap="round"/></svg>
+        <b>饥饿</b><span id="hunger-clock"></span>
+      </span>
+      <span id="ant-status" hidden><svg class="status-icon" aria-hidden="true" viewBox="0 0 36 36"><path d="m8 3 3 8m17-8-3 8" stroke="#c9d4cf" stroke-width="2"/><path d="m7 18 2-8 6-4h6l6 4 2 8-3 10-8 5-8-5z" fill="#9daca9" stroke="#344346" stroke-width="2"/><path d="m9 15 8 3-2 5-5-2zm18 0-8 3 2 5 5-2z" fill="#eb6e66" stroke="#423536" stroke-width="1.4"/><path d="m14 27 4-4 4 4-4 4z" fill="#506061"/></svg><b>蚁人</b><span id="ant-action"></span></span>
       <span id="packed-bento-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="bento" aria-hidden="true"></canvas><b>67 便当</b><span>饱食度 ≤ 40% 时使用</span></span>
       <span id="double-beer-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="doubleBeer" aria-hidden="true"></canvas><b>双倍扎啤药水</b><span id="double-beer-clock"></span></span>
       <span id="latiao-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="latiao" aria-hidden="true"></canvas><b>滚木辣条</b><span>自动复活</span></span>
       <span id="gem-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="timeGem" aria-hidden="true"></canvas><b>时间宝石</b><span id="gem-clock"></span></span>
       <span id="ward-status" hidden><canvas class="gear-icon" width="96" height="96" data-reward="shield" aria-hidden="true"></canvas><b>护盾</b><span id="ward-clock"></span></span>
-      <span id="digest-status" hidden><b>消化速度 ×2</b><span id="digest-clock"></span></span>
-      <span id="hunger-status" hidden><b>饥饿</b><span id="hunger-clock"></span></span>
     </div>
+    <span class="status-announcement" id="effect-announcement" aria-live="polite" aria-atomic="true"></span>
     <section id="run-tutorial" aria-label="操作教程" hidden>
       <div id="tutorial-copy" aria-live="polite" aria-atomic="true">
         <div class="tutorial-heading">
@@ -845,7 +870,8 @@ button[data-lesson="active"] > .lesson-ring{
     <div class="play-field" id="field">
       <canvas id="world" role="img" aria-label="按住十字键的左键或右键移动，松开即停。按上键起跳，按下键砸楼。启用冲刺技能后，按左键或右键向相应方向冲撞。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘可使用方向键或 WASD 控制角色，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="boss-panel" aria-label="首领状态" hidden>
-        <div id="boss-health"></div><p id="boss-instruction"></p>
+        <div id="boss-health" role="group" aria-label="选择攻击目标"></div>
+        <p id="boss-instruction"></p>
       </div>
       <div id="floor-event" hidden>
         <canvas id="crate-icon" width="112" height="112" aria-hidden="true" hidden></canvas>
@@ -1301,7 +1327,7 @@ button[data-lesson="active"] > .lesson-ring{
   const runtime = typeof window === 'undefined' ? globalThis : window;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const crateContents = ['bento', 'tart', 'shield', 'doubleBeer', 'latiao', 'timeGem'];
-  const crateDepartureAt = 6, crateFlightDuration = .9;
+  const crateFlightSpeed = 92;
   const ground = floor => runtime.PlatformEngine.ground(floor);
   function roll(deck, count) {
     deck.seed = (Math.imul(deck.seed, 1664525) + 1013904223) >>> 0;
@@ -1327,8 +1353,7 @@ button[data-lesson="active"] > .lesson-ring{
   const canIntercept = g => g.held && !g.sauce && g.chewing > .7;
   function waitingDiner(s, floor) {
     const diners = s.guards.filter(g => g.floor === floor && !g.stun &&
-      (g.kind === 'hulk' || g.kind === 'thanos' || (g.kind === 'strange' && g.portalUsed) ||
-        (g.kind === 'joker' && g.sauceUsed)));
+      !g.boss && (g.kind === 'captain' || g.kind === 'thor' || (g.kind === 'joker' && g.sauceUsed)));
     return diners.find(canIntercept) || diners[0];
   }
 
@@ -1349,7 +1374,7 @@ button[data-lesson="active"] > .lesson-ring{
       const aim = p.x + p.dir * 132;
       e.targetX = clamp(aim < 26 ? 52 - aim : aim > 394 ? 788 - aim : aim, 56, 364);
       e.targetY = ground(p.floor) - 85;
-      e.fromX = e.targetX < 210 ? 18 : 402;
+      e.fromX = e.targetX < 210 ? -34 : 454;
       e.x = e.fromX; e.y = e.targetY - 16;
     } else if (p.floor >= deck.nextPortal) {
       deck.nextPortal = p.floor + 3 + roll(deck, 4);
@@ -1380,20 +1405,16 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function crate(s, e, age, note) {
-    if (age >= crateDepartureAt) {
-      const t = clamp((age - crateDepartureAt) / crateFlightDuration, 0, 1);
-      const exitX = e.fromX < e.targetX ? 465 : -45;
-      e.phase = 'departing';
-      e.ready = false;
-      e.x = e.targetX + (exitX - e.targetX) * t * (.4 + .6 * t);
-      e.y = e.targetY - 65 * t - 11 * Math.sin(Math.PI * t);
-      if (t === 1) finish(s, false, note);
-      return;
-    }
-    const p = s.player, u = clamp(age / .85, 0, 1);
-    e.x = e.fromX + (e.targetX - e.fromX) * u;
-    e.y = e.targetY - 16 * (1 - u) - 13 * Math.sin(Math.PI * u);
-    e.ready = u === 1;
+    const p=s.player,dir=e.fromX<210?1:-1;
+    const travel=age*crateFlightSpeed,span=420+68;
+    e.progress=clamp(travel/span,0,1);
+    e.x=e.fromX+dir*Math.min(span,travel);
+    const retreat=clamp((travel-(span-53))/53,0,1);
+    e.y=e.targetY - 16*Math.max(0,1-travel/100) - 5*Math.sin(e.progress*2*Math.PI) - 26*retreat;
+    if(travel>=span){e.ready=false;finish(s,false,note);return;}
+    const approach=s.practice?Math.abs(e.targetX-e.fromX)-42:60;
+    e.ready=travel>=approach && retreat===0;
+    e.phase=retreat>0?'departing':e.ready?'crossing':'approaching';
     if (!e.ready || p.phase !== 'jump' || Math.abs(p.x - e.x) > 35) return;
     if (p.y + 8 < e.y || p.y - 67 > e.y + 8) return;
     applyReward(s, e.reward, note);
@@ -1521,9 +1542,26 @@ button[data-lesson="active"] > .lesson-ring{
     (guard.kind === 'thanos' || guard.kind === 'hulk' ? 42 : 34);
   const inReach = (p,g) => Math.abs(p.x-g.x) <= swingReach && Math.abs(p.y-36-chest(g)) <= 44;
 
+  function selectedBoss(s) {
+    const room=s.bossRoom;
+    if (!room || room.floor!==s.player.floor || room.status!=='active') return null;
+    return room.members.find(g=>g.id===room.selectedId && !g.bossDown) ?? null;
+  }
+
+  function selectBoss(s,guardId) {
+    const room=s.bossRoom;
+    if (s.over || s.warp || !room || room.floor!==s.player.floor || room.status!=='active') return false;
+    const g=room.members.find(g=>g.id===guardId && !g.bossDown);
+    if (!g) return false;
+    room.selectedId=g.id;
+    return true;
+  }
+
   function target(s) {
     const p=s.player;
     if (s.over || s.warp || p.phase==='smash') return null;
+    const chosen=selectedBoss(s);
+    if (chosen) return chosen;
     let best=null, bestRank=Infinity, bestDistance=Infinity;
     for (const g of s.guards) {
       if (g.floor!==p.floor || g.stun>0 || !runtime.PlatformEngine.isGuardVisible(s,g)) continue;
@@ -1584,7 +1622,7 @@ button[data-lesson="active"] > .lesson-ring{
       return false;
     });
   }
-  runtime.PlatformCombat={target,inReach,attack,advance};
+  runtime.PlatformCombat={target,inReach,attack,advance,selectedBoss,selectBoss};
 })();
 </script>
 <script>/* Optional timed recovery rooms. All timers and upgrades belong to the run. */
@@ -1744,13 +1782,13 @@ button[data-lesson="active"] > .lesson-ring{
       const type=kind(floor),cast=type==='duo'?['thanos','hulk']:['strange'];
       const members=cast.map((name,i)=>{
         const g=createBase(name,i);
-        const hp={thanos:16,hulk:18,strange:24}[name];
+        const hp={thanos:36,hulk:42,strange:48}[name];
         const x=name==='thanos'?102:name==='hulk'?314:264;
         Object.assign(g,{x,homeX:x,facing:x<210?1:-1,boss:true,bossHp:hp,bossMaxHp:hp,bossDown:false});
         return g;
       });
       s.bossRooms.set(floor,{floor,kind:type,status:'active',members,action:null,shots:[],
-        turn:0,nextAt:0,entered:false,mealHeals:0});
+        turn:0,nextAt:0,entered:false,mealHeals:0,selectedId:null});
     }
     return s.bossRooms.get(floor).members;
   }
@@ -1758,7 +1796,7 @@ button[data-lesson="active"] > .lesson-ring{
     return !s.practice&&isBossFloor(floor)&&s.bossRooms?.get(floor)?.status!=='cleared';
   }
   const cycles={
-    duo:[['hulk','slam'],['thanos','beam'],['hulk','feast'],['thanos','snap'],['hulk','slam'],['thanos','bolts'],['thanos','feast']],
+    duo:[['hulk','slam'],['thanos','snap'],['hulk','feast'],['thanos','beam'],['hulk','slam'],['thanos','bolts'],['thanos','feast']],
     strange:[['strange','digest'],['strange','sigils'],['strange','feast'],['strange','portal'],['strange','bolts']]
   };
   function nextAttack(s,room){
@@ -1774,12 +1812,43 @@ button[data-lesson="active"] > .lesson-ring{
     return null;
   }
   const windup={slam:1.2,beam:1.25,bolts:1.25,snap:2,feast:1.8,digest:1.3,portal:1.65,sigils:1.5};
+  function frontLineX(target,thanos) {
+    if (!thanos || thanos.bossDown || Math.abs(target-thanos.x)>=48) return target;
+    return clamp(thanos.x+(target<thanos.x?-48:48),27,393);
+  }
+
+  function walkTo(g,x,speed,dt) {
+    const dx=x-g.x;
+    const distance=clamp(dx,-speed*dt,speed*dt);
+    g.x+=distance;
+    g.stride=Math.abs(distance)/(speed*dt);
+    g.walking=g.stride>.05;
+    if (g.walking) {
+      g.walkPhase+=Math.abs(distance)/7.5;
+      g.facing=Math.sign(distance);
+    }
+  }
+
+  function moveDuo(s,room,dt) {
+    const [thanos,hulk]=room.members;
+    const a=room.action,p=s.player;
+    if (!hulk.bossDown && (a?.casterId!==hulk.id || !['slam','feast'].includes(a.kind))) {
+      walkTo(hulk,frontLineX(p.x,thanos),39,dt);
+    }
+    // Thanos holds his own alcove while Hulk advances, briefly leaving it to eat.
+    if (!thanos.bossDown && a?.casterId!==thanos.id) {
+      const back=p.x<thanos.homeX+52 ? 70 : thanos.homeX;
+      walkTo(thanos,back,30,dt);
+    }
+  }
+
   function startAction(s,room){
     const move=nextAttack(s,room);
     if(!move){room.nextAt=s.time+.8;return;}
     const {caster,kind}=move,p=s.player,target=clamp(p.x,27,393);
     const zones=[];
-    if(kind==='slam'||kind==='portal')zones.push({x:target,r:kind==='portal'?38:50});
+    if(kind==='slam')zones.push({x:frontLineX(target,room.members[0]),r:54});
+    if(kind==='portal')zones.push({x:target,r:38});
     if(kind==='sigils'){
       zones.push({x:target,r:32},{x:target<210?clamp(target+128,80,376):clamp(target-128,44,340),r:32});
     }
@@ -1789,22 +1858,28 @@ button[data-lesson="active"] > .lesson-ring{
       x=target<210?406:14;dir=x<210?1:-1;
     }
     const fireAt=s.time+windup[kind];
+    caster.walking=false;caster.stride=0;
     room.action={kind,casterId:caster.id,x,dir,zones,startedAt:s.time,fireAt,
       endsAt:fireAt+(kind==='bolts'?1.95:.42),fired:0};
   }
   function hit(s,g,attack,note){
     if(!g?.boss)return false;
-    if(g.bossDown)return true;
+    if(g.bossDown||s.warp||s.over||s.player.floor!==g.floor)return true;
     const room=s.bossRooms.get(g.floor),a=room.action;
     const power=attack==='dash'?4:['sausage','floor','slam','head','jump','stomp'].includes(attack)?3:1;
-    g.bossHp=toZero(g.bossHp-power);
+    const amount=Math.min(power,g.bossHp);
+    g.bossHp-=amount;
     g.bossFlashUntil=s.time+.19;
+    note(s,'bossHit',g.x,ground(g.floor)-(g.lift||0)-45,{floor:g.floor,residentId:g.id,
+      guestKind:g.kind,source:attack,amount,hp:g.bossHp});
     if(a?.casterId===g.id&&!a.fired&&['feast','snap'].includes(a.kind)&&power>=3){
       room.action=null;room.nextAt=s.time+1.1;
       note(s,'bossInterrupted',g.x,ground(g.floor)-40,{floor:g.floor});
     }
     if(g.bossHp>0)return true;
-    g.bossDown=true;g.lift=0;
+    g.bossDown=true;g.lift=0;g.walking=false;g.stride=0;
+    if(room.selectedId===g.id)room.selectedId=room.members.find(member=>!member.bossDown)?.id??null;
+    note(s,'bossDefeated',g.x,ground(g.floor)-45,{floor:g.floor,residentId:g.id,guestKind:g.kind,attack});
     if(room.action?.casterId===g.id){room.action=null;room.nextAt=s.time+1.4;}
     if(room.members.every(m=>m.bossDown)){
       room.status='cleared';room.shots=[];room.action=null;
@@ -1867,6 +1942,7 @@ button[data-lesson="active"] > .lesson-ring{
       return;
     }
     if(p.phase==='smash')return;
+    if(room.kind==='duo')moveDuo(s,room,dt);
     projectiles(s,room,dt,host);
     if(s.over)return;
     if(!room.action){
@@ -1881,9 +1957,8 @@ button[data-lesson="active"] > .lesson-ring{
       caster.lift=54*Math.sin(Math.PI*travel);
     }
     if(a.kind==='feast'){
-      const seat=caster.kind==='thanos'?158:caster.kind==='hulk'?266:230;
-      const dx=seat-caster.x,travel=clamp(dx,-52*dt,52*dt);
-      caster.x+=travel;caster.walkPhase+=(Math.abs(travel)/7.5);caster.facing=Math.sign(dx)||caster.facing;
+      const seat=caster.kind==='thanos'?142:caster.kind==='hulk'?266:230;
+      walkTo(caster,seat,52,dt);
     }
     if(!a.fired&&s.time>=a.fireAt){
       a.fired++;release(s,room,a,caster,host);
@@ -1911,7 +1986,7 @@ button[data-lesson="active"] > .lesson-ring{
   const NUTRITION = {feast: 26, tart: 14, python: 14, plate: 3, sludge: 4, bento: 23, drink: 16};
   const SLOTS = [3, 1, 5, 2, 4, 0, 9, 7, 11, 8, 10, 6];
   const OCCUPIED = [false, true, true, false, true, true, true, false];
-  const RESIDENTS = ['hulk', 'strange', 'thanos', 'joker', 'ironman'];
+  const RESIDENTS = ['captain', 'thor', 'joker', 'ironman'];
   const PATROL_SPEED = {hulk: 18, strange: 35, joker: 38, thanos: 30, captain: 33, thor: 26};
   const PATROL_REACH = {hulk: 124, strange: 116, joker: 128, thanos: 132, captain: 120, thor: 118};
   const isTall = g => g.kind === 'hulk' || g.kind === 'thanos';
@@ -2052,7 +2127,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   const ROOM_KINDS = ['dining', 'corridor', 'pantry'];
-  const MELEE_RESIDENTS = ['hulk','thanos','joker','captain','thor'];
+  const MELEE_RESIDENTS = ['joker','captain','thor'];
   const OCCUPIED_INDEX = [-1,0,1,-1,2,3,4,-1];
 
   function nativePair(bits) {
@@ -2066,7 +2141,7 @@ button[data-lesson="active"] > .lesson-ring{
     let first = bits % 3;
     if (group === 0) {
       const pair = nativePair(roomBits(seed,1));
-      first = pair.includes('ironman') ? 1 : pair.includes('strange') ? 2 : 0;
+      first = pair.includes('ironman') ? 1 : pair.includes('joker') ? 2 : 0;
     }
     const direction = bits & 256 ? 1 : 2;
     return [first, (first + direction) % 3, (first + 2*direction) % 3];
@@ -2084,7 +2159,7 @@ button[data-lesson="active"] > .lesson-ring{
     const kind = ROOM_KINDS[bag[ordinal % 3]];
     let stationSlot = bits >>> 30 & 1;
     if (floor === 1 && kind !== 'dining') {
-      stationSlot = nativePair(bits).indexOf(kind === 'corridor' ? 'ironman' : 'strange');
+      stationSlot = nativePair(bits).indexOf(kind === 'corridor' ? 'ironman' : 'joker');
     }
     return {kind,stationSlot,bits};
   }
@@ -2095,7 +2170,8 @@ button[data-lesson="active"] > .lesson-ring{
     let kind;
     if (fixedKind) kind = fixedKind;
     else if (floor === 1) kind = nativePair(bits)[slot];
-    else if (station && roomKind !== 'dining') kind = roomKind === 'corridor' ? 'ironman' : 'strange';
+    else if (station && roomKind !== 'dining') kind = roomKind === 'corridor' ? 'ironman' : 'joker';
+    else if (roomKind==='pantry') kind = bits&16 ? 'captain' : 'thor';
     else {
       const primary = bits % MELEE_RESIDENTS.length;
       const index = station ? primary : (primary + 1 + ((bits >>> 9) & 1)) % MELEE_RESIDENTS.length;
@@ -2106,7 +2182,7 @@ button[data-lesson="active"] > .lesson-ring{
       kind === 'strange' && floor > 1 ? 113 + ((bits >>> 24) % 34) : 91 + ((bits >>> (left ? 12 : 20)) % 71);
     const homeX = left ? offset : 420 - offset;
     const dir = left ? 1 : -1;
-    const pursuer = roomKind === 'pantry' ? kind !== 'strange' : roomKind === 'dining' && !station;
+    const pursuer = roomKind === 'pantry' ? !station : roomKind === 'dining' && !station;
     return {id:floor*2+slot, floor, slot, kind, pursuer, chasing:false, x:homeX, homeX, dir, facing:dir, mealTargetX:null,
       walkPhase:0, stride:0, walking:false, stun:0, stunProgress:0, companionHits:0, held:null, extraHeld:[], windup:0,
       chewing:0, chewDuration:CHEW_TIME, cooldown:0, swipe:0, portalUsed:false, portal:null, mark:null,
@@ -2228,7 +2304,7 @@ button[data-lesson="active"] > .lesson-ring{
       const target = createRoommate(s.roomSeed, 1, 0);
       const distance = floor===1 ? 46 : floor===5 ? 168 : 140;
       const x = p.x+side*distance;
-      Object.assign(target,{id:floor*2, kind:'hulk', floor, x, homeX:x, dir:-side, facing:-side});
+      Object.assign(target,{id:floor*2, kind:'captain', floor, x, homeX:x, dir:-side, facing:-side});
       s.guards.push(target);
     }
     if (floor===4) {
@@ -2424,11 +2500,12 @@ button[data-lesson="active"] > .lesson-ring{
 
   function warpUp(s, floor, gate) {
     const p = s.player, b = s.companion;
+    if(s.warp||!Number.isInteger(floor)||floor<0||floor>=p.floor)return;
     releaseAnt(s);
     leaveDiningRoom(s,p.floor);
     cancelMove(s);
     const w = s.warp = {fromFloor:p.floor, toFloor:floor, entryX:gate.x, entryY:gate.y,
-      exitX:clamp(gate.x + gate.dir*44, 54, 366), exitY:ground(floor)-66, dir:gate.dir,
+      exitX:clamp(gate.x + gate.dir*44, 54, 366), exitY:ground(floor)-4, dir:gate.dir,
       startedAt:s.time, stage:'entry', progress:0, pan:0, scale:1, buddyScale:1,
       startX:p.x, startY:p.y, buddyX:b.x, buddyY:b.y,
       cameraOffset:s.camera.top-cameraTarget(p.floor,s.camera.height)};
@@ -2461,12 +2538,12 @@ button[data-lesson="active"] > .lesson-ring{
     w.stage='exit'; w.pan=1; w.progress=clamp((age-WARP_ENTRY-WARP_PAN)/WARP_EXIT,0,1);
     const u=w.progress, destination=ground(w.toFloor);
     w.scale=smooth(Math.min(1,u*1.48)); p.floor=w.toFloor;
-    p.x=w.exitX; p.y=mix(w.exitY+6,destination,u*u);
+    p.x=w.exitX; p.y=destination+2*(1-u)-35*Math.sin(Math.PI*u);
     if (follows) {
       const v=clamp((u-.12)/.88,0,1);
       b.floor=w.toFloor; w.buddyScale=smooth(Math.min(1,v*1.48));
       b.x=mix(w.exitX,clamp(w.exitX-p.dir*37,27,393),smooth(v));
-      b.y=mix(w.exitY+6,destination,v*v);
+      b.y=destination+2*(1-v)-21*Math.sin(Math.PI*v);
     }
     if (u<1) return;
     p.phase='run'; p.smashDelay=.15; p.landedAt=s.time; p.impactSpeed=155;
@@ -3151,7 +3228,7 @@ button[data-lesson="active"] > .lesson-ring{
     const route=s.route,floor=route.floor;
     if (route.serving && runtime.BossRooms?.isBossFloor(floor)) {
       if (runtime.BossRooms.locked(s,floor)) {
-        if (s.player.floor===floor && !s.warp) s.bossDockFloor=floor;
+        s.bossDockFloor=floor;
       } else if (s.bossDockFloor===floor) {
         s.bossDockFloor=null;
         releaseStop(s,'clear');
@@ -3262,6 +3339,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function rangedHit(s,g,source,y) {
+    if (g.boss && (g.bossDown || s.warp || s.over || s.player.floor!==g.floor)) return;
     const buddy=source==='rocket';
     const ant=source==='ant';
     if (s.practiceStage==='ranged' && source==='milk') s.practiceStage='descend';
@@ -3304,13 +3382,15 @@ button[data-lesson="active"] > .lesson-ring{
       target=s.guards.find(g=>g.id===a.targetId && g.floor===p.floor && g.stun<=0);
       if (!target) releaseAnt(s);
     } else if (s.time>=a.readyAt) {
-      target=closestResident(s,p.floor,p.x,g=>g.stun<=0 && near(g.x,p.x,170));
+      const chosen=runtime.PlatformCombat?.selectedBoss(s);
+      target=chosen ? (near(chosen.x,p.x,170) ? chosen : null) :
+        closestResident(s,p.floor,p.x,g=>g.stun<=0 && near(g.x,p.x,170));
       if (target) {a.status='approach'; a.targetId=target.id;}
     }
     if (target && a.status==='inside') {
       a.x=target.x; a.y=ground(a.floor)-(target.lift||0)-30;
       if (s.time>=a.nextHitAt) {
-        a.nextHitAt=s.time+.80;
+        a.nextHitAt=s.time+(target.boss?1.50:.80);
         rangedHit(s,target,'ant',a.y);
       }
       return;
@@ -3331,8 +3411,10 @@ button[data-lesson="active"] > .lesson-ring{
   function shootBuddy(s, dt) {
     const b = s.companion;
     if (!s.warp && b.status === 'active' && s.time - b.shotAt >= 0.76 && near(b.y, ground(b.floor), 7)) {
-      const g = closestResident(s,b.floor,b.x,g => g.stun<=0 && near(g.x,b.x,330));
-      if (g) {
+      const chosen=runtime.PlatformCombat?.selectedBoss(s);
+      const g = chosen ? (chosen.floor===b.floor && near(chosen.x,b.x,330) ? chosen : null) :
+        closestResident(s,b.floor,b.x,g => g.stun<=0 && near(g.x,b.x,330));
+      if (g && (!g.boss || (g.floor===s.player.floor && s.time-b.shotAt>=1.40))) {
         const dir = Math.sign(g.x - b.x) || b.facing;
         b.dir = dir; b.facing = dir; b.shotAt = s.time;
         const x = b.x + dir * Math.min(16, Math.abs(g.x - b.x)), y = b.y - 28;
@@ -3500,7 +3582,7 @@ button[data-lesson="active"] > .lesson-ring{
         runtime.BeerCurrency.collect(s,oldX,oldY,p.floor,dt,note,p.maxHp);
         if (s.beer.collected) {
           const targetX=runtime.BeerCurrency.roomMugs(s,p.floor)[0].x;
-          const fromX=targetX<210?18:402, targetY=ground(p.floor)-85;
+          const fromX=targetX<210?-34:454, targetY=ground(p.floor)-85;
           Object.assign(s.floorEvent,{kind:'crate',status:'active',startedAt:s.time,endedAt:null,
             ready:false,progress:0,reward:'shield',fromX,targetX,targetY,x:fromX,y:targetY-16});
           s.practiceStage='crate';
@@ -3511,7 +3593,7 @@ button[data-lesson="active"] > .lesson-ring{
         runtime.FloorEvents.update(s,dt,note,oldX,oldY,warpUp);
         if (s.floorEvent.status==='won') s.practiceStage='descend';
         else if (s.floorEvent.status==='missed')
-          retryPracticeFloor(s,'空投箱已撤离。请重新拾取扎啤，并在空投箱停留期间起跳接取。');
+          retryPracticeFloor(s,'空投箱已飞离。请重新拾取扎啤，在补给箱飞过时起跳接取。');
         else if (wasJumping && p.phase==='run' && s.floorEvent.phase!=='departing')
           retryPracticeFloor(s,'未接到空投。请先拾取扎啤，再到空投箱下方起跳。');
         break;
@@ -4239,7 +4321,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function crateGuide(c, e, ground) {
-    const x = e.targetX;
+    const x = Math.max(20,Math.min(400,e.x));
     c.strokeStyle = '#ffe2aa82'; c.lineWidth = 1.5; c.setLineDash([2, 5]);
     c.beginPath(); c.moveTo(x, ground - 5); c.lineTo(x, e.targetY + 17); c.stroke();
     c.setLineDash([]);
@@ -4430,7 +4512,7 @@ button[data-lesson="active"] > .lesson-ring{
       const exit=w.stage==='entry'?0:1.3*(w.stage==='travel'?cap((q-.22)*1.7):cap((1-q)*4.4));
       const tilt=w.stage==='entry'?1-.37*q:.63;
       aperture(c,w.entryX,w.entryY,w.dir,entry,tilt,w.toFloor,t,view,front);
-      aperture(c,w.exitX,w.exitY,-w.dir,exit,.86,w.fromFloor,t,view,front);
+      aperture(c,w.exitX,w.exitY,-w.dir,exit,.32,w.toFloor,t,view,front);
       return;
     }
     if(e?.kind!=='portal'||e.floor!==s.player.floor||e.status!=='active')return;
@@ -4742,6 +4824,18 @@ button[data-lesson="active"] > .lesson-ring{
     if(g.bossDown)return;
     const h=g.kind==='strange'?73:82,dir=g.facing||1;
     c.save();c.lineCap='round';c.lineJoin='round';
+    y-=g.lift||0;
+    if(window.PlatformCombat.target(s)===g){
+      // Four open corners leave the attack animation and feet unobstructed.
+      const wide=g.kind==='strange'?24:30,top=y-h,bottom=y-7;
+      for(const side of [-1,1]){
+        const edge=g.x+side*wide;
+        for(const [yy,sign] of [[top,1],[bottom,-1]]){
+          const corner=[edge-side*6,yy,edge,yy,edge,yy+sign*6];
+          line(c,corner,'#233432',3.6);line(c,corner,'#ffe09a',1.65);
+        }
+      }
+    }
     const hot=g.bossFlashUntil>t,bright=hot?'#fff8cf':g.kind==='strange'?'#f8cd9c':g.kind==='hulk'?'#c1da96':'#dfc09e';
     line(c,[g.x-7,y-h-3,g.x-2,y-h+1,g.x,y-h-1,g.x+2,y-h+1,g.x+7,y-h-3],'#344046',4);
     line(c,[g.x-7,y-h-3,g.x-2,y-h+1,g.x,y-h-1,g.x+2,y-h+1,g.x+7,y-h-3],bright,1.7);
@@ -4757,8 +4851,23 @@ button[data-lesson="active"] > .lesson-ring{
     c.restore();
   }
   function overlay(c,s){
-    const b=s.bossRoom;if(!b||b.status!=='active')return;
+    const b=s.bossRoom;if(!b||s.warp||b.floor!==s.player.floor)return;
     c.save();c.lineCap='round';c.lineJoin='round';
+    const sources={milk:'射击',rocket:'浣熊',ant:'蚁人',dash:'冲撞',sausage:'近战',head:'踩击',slam:'下砸',floor:'下砸'};
+    const labelled=new Set();
+    for(let i=s.events.length-1;i>=0;i--){
+      const e=s.events[i],age=s.time-e.time;
+      if(age>.7)break;
+      if(e.type!=='bossHit'||e.floor!==b.floor||labelled.has(e.residentId))continue;
+      const g=b.members.find(m=>m.id===e.residentId);
+      if(!g)continue;
+      labelled.add(g.id);
+      const x=Math.min(371,Math.max(49,g.x)),y=window.BossRooms.ground(b.floor)-(g.lift||0)-89-12*age;
+      c.save();c.font='bold 13px system-ui,sans-serif';c.textAlign='center';c.lineWidth=3;
+      c.globalAlpha=Math.min(1,(.7-age)*6);c.strokeStyle='#1c2524';c.fillStyle='#ffdf9a';
+      const label=(sources[e.source]||'命中')+' −'+e.amount;
+      c.strokeText(label,x,y);c.fillText(label,x,y);c.restore();
+    }
     for(const shot of b.shots||[]){
       const {x,y}=shot,dir=shot.dir||1,digest=shot.kind==='digest';
       const color=digest?'#afd6a1':b.kind==='duo'?'#ffce88':'#efb486';
@@ -4780,7 +4889,7 @@ button[data-lesson="active"] > .lesson-ring{
   const rooms = {
     dining: ['双侧取餐厅','#e7be88','#524335'],
     corridor: ['钢铁侠走廊','#b6deea','#2d4955'],
-    pantry: ['奇异大专备餐间','#e8c096','#554638']
+    pantry: ['小丑备餐间','#e8c096','#554638']
   };
 
   function line(c, x, y, xx, yy, color, width) {
@@ -5100,7 +5209,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   const runCadence=1.60;
-  function mjLeg(c,near,t,pose,descending,contact,falling){
+  function mjLeg(c,near,t,pose,descending,contact,falling,digesting){
     const dash=pose==='dash',run=pose==='run'||dash,slam=pose==='smash';
     const phase=(t*runCadence+(near?0:.5))%1,up=phase>.5;
     const tuck=run||slam?0:1-Math.abs(falling);
@@ -5124,26 +5233,29 @@ button[data-lesson="active"] > .lesson-ring{
     const hip=run?(near?-6:9):(near?5:-12);
     const knee=!run&&!near?hip-3-2*tuck:(hip+toe)*.5+(lift<-.5?8:1.5);
     const kneeY=-13+lift*.46;
-    limbSection(c,hip,dash?-20:-23,knee,kneeY,'M-4 -1 Q0 -3 4 -1 L4 10 Q2 15 -3 13 L-5 9Z',near?'#385f94':'#294769');
-    limbSection(c,knee,kneeY,toe,lift-5,'M-3.8 -1 Q0 -2 3.4 0 L3.9 10 Q1 15 -3.9 12Z',near?'#db4d54':'#9e3a4b');
+    const thigh=digesting?(near?'#447e58':'#335a47'):(near?'#385f94':'#294769');
+    const boot=digesting?(near?'#8ddd64':'#589650'):(near?'#db4d54':'#9e3a4b');
+    limbSection(c,hip,dash?-20:-23,knee,kneeY,'M-4 -1 Q0 -3 4 -1 L4 10 Q2 15 -3 13 L-5 9Z',thigh);
+    limbSection(c,knee,kneeY,toe,lift-5,'M-3.8 -1 Q0 -2 3.4 0 L3.9 10 Q1 15 -3.9 12Z',boot);
     c.save();c.translate(toe,lift-1.25-(lift===0?Math.max(0,tilt)*7.5:0));c.rotate(tilt);
-    outline(c,'M-4.6 -6 Q-.5 -8 3 -5 L4 -3 Q8 -3 9 -1 Q9 1 6 1 H-3 Q-6 1 -5.5 -1.8Z',near?'#e45b5e':'#ac404c','#24313c',1.35);
+    outline(c,'M-4.6 -6 Q-.5 -8 3 -5 L4 -3 Q8 -3 9 -1 Q9 1 6 1 H-3 Q-6 1 -5.5 -1.8Z',digesting?boot:near?'#e45b5e':'#ac404c','#24313c',1.35);
     outline(c,'M-4 -.4 Q2 .5 7 -.4',null,near?'#f2a28d':'#ca7a78',.8);
     c.restore();
   }
 
-  function mjArm(c,near,cycle,pose,flying,impact){
+  function mjArm(c,near,cycle,pose,flying,impact,digesting){
     const air=pose==='jump',slam=pose==='smash';
     const upper=near?(air?1.69+.43*flying:slam?1.17:.62+1.10*cycle+.48*impact):
       (air?-1.74-.44*flying:slam?-1.07:-.47-1.07*cycle-.53*impact);
     const fore=near?(air?.76+.16*flying:slam?-1.17:-1.18+.31*cycle):
       (air?-.74:slam?.99:-1.16-.27*cycle);
     c.save();c.translate(near?-17:18,near?-50:-49);c.rotate(upper);
-    outline(c,'M-5 -2 Q-3 -7 2 -6 Q6 -5 6 0 L5 9 Q1 14 -4 11 Q-7 7 -5 -2Z',near?'#eb545a':'#af3e4a','#24313c',1.6);
+    const sleeve=digesting?(near?'#99de6c':'#68a858'):(near?'#eb545a':'#af3e4a');
+    outline(c,'M-5 -2 Q-3 -7 2 -6 Q6 -5 6 0 L5 9 Q1 14 -4 11 Q-7 7 -5 -2Z',sleeve,'#24313c',1.6);
     outline(c,'M-5 5 Q0 8 5 5 L5 9 Q2 14 -4 11Z',near?'#4771a2':'#345576');
     outline(c,'M-3 -3 Q-.5 -5 2 -4',null,near?'#ff9184':'#d76c6d',1);
     c.translate(.3,10.5);c.rotate(fore);
-    outline(c,'M-4 -1 Q0 -3 4 -.5 L4.1 6 Q7 8 6 11.5 Q5 16 0 15.8 Q-6 15 -6 10.5 L-4 6Z',near?'#e65258':'#ad424e','#24313c',1.45);
+    outline(c,'M-4 -1 Q0 -3 4 -.5 L4.1 6 Q7 8 6 11.5 Q5 16 0 15.8 Q-6 15 -6 10.5 L-4 6Z',digesting?sleeve:near?'#e65258':'#ad424e','#24313c',1.45);
     outline(c,'M-3 6 Q1 7 4 5 M1 12.5 L3 13',null,near?'#a33d4c':'#853c48',.8);
     c.restore();
   }
@@ -5224,15 +5336,15 @@ button[data-lesson="active"] > .lesson-ring{
     }
     return path;
   }
-  function mjTorso(c,m){
+  function mjTorso(c,m,digesting){
     function stitch(data,fill,stroke=null,width=1){
       const p=sewPath(data,m);
       if(fill){c.fillStyle=fill;c.fill(p);}
       if(stroke){c.lineJoin='round';c.lineCap='round';c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p);}
       return p;
     }
-    const navy=gradient(c,-29,-54,18,-9,[[0,'#6589b6'],[.37,'#456c9e'],[.78,'#315686'],[1,'#253e63']]);
-    const red=gradient(c,5,-58,17,-11,[[0,'#fd6863'],[.46,'#ed565b'],[.83,'#d74c56'],[1,'#ba424e']]);
+    const navy=gradient(c,-29,-54,18,-9,digesting?[[0,'#87bb7e'],[.5,'#487f62'],[1,'#285641']]:[[0,'#6589b6'],[.37,'#456c9e'],[.78,'#315686'],[1,'#253e63']]);
+    const red=gradient(c,5,-58,17,-11,digesting?[[0,'#c2f58d'],[.46,'#93de64'],[1,'#4a994d']]:[[0,'#fd6863'],[.46,'#ed565b'],[.83,'#d74c56'],[1,'#ba424e']]);
     const shell=stitch(suitContour,navy,'#1c2a37',1.95);
     c.save();c.clip(shell);
     const panel=stitch(redPanel,red,'#833a4b',.75);
@@ -5255,9 +5367,9 @@ button[data-lesson="active"] > .lesson-ring{
     stitch('M-27 -37 Q-30 -30 -29 -26',null,'#7e9cc0',1.05);
   }
 
-  function mjMask(c,nod,look){
+  function mjMask(c,nod,look,digesting){
     c.save();c.translate(5.5+look,-65);c.rotate(nod);
-    const mask=gradient(c,-9,-12,9,13,[[0,'#ff7970'],[.47,'#ed5359'],[1,'#a63846']]);
+    const mask=gradient(c,-9,-12,9,13,digesting?[[0,'#c8f794'],[.47,'#96df69'],[1,'#48934b']]:[[0,'#ff7970'],[.47,'#ed5359'],[1,'#a63846']]);
     const shape='M-11 -2 C-12 -11 -7 -15 -.5 -15 C7 -15 12 -10 13 -3 C14 4 11 11 6 13 C1 15 -5 13 -8 9 Q-11 5 -11 -2Z';
     outline(c,shape,mask,'#20303a',1.65);
     c.save();c.clip(paths.get(shape));
@@ -5286,6 +5398,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
   function mj(c,x,y,dir,scale,t,pose='run',actor={}){
     const motion=actor.attackMotion,attackAge=motion?t-motion.startedAt:Infinity;
+    const digesting=actor.digestionUntil>t;
     const attacking=attackAge>=0&&attackAge<.28;
     c.save();c.translate(x,y);c.scale((attacking?motion.dir:dir||1)*scale,scale);
     const dash=actor.dash;
@@ -5304,7 +5417,7 @@ button[data-lesson="active"] > .lesson-ring{
     const planted=dash?0:Math.max(settling,contact);
     const stride=run?1-planted:0,descending=vy>=0||actor.headMotion==='rebound';
     const poseName=slam?'smash':dash&&run?'dash':pose;
-    mjLeg(c,false,walkTime,poseName,descending,planted,falling);mjLeg(c,true,walkTime,poseName,descending,planted,falling);
+    mjLeg(c,false,walkTime,poseName,descending,planted,falling,digesting);mjLeg(c,true,walkTime,poseName,descending,planted,falling,digesting);
     const chestY=run?-.6*Math.cos(phase*2)*stride:slam?2.5:falling<0?2.8*falling:-.8*falling;
     const tilt=slam?.14:air?.06+.11*falling:idle?.025:.105+.049*Math.sin(phase-.35)*stride;
     c.save();c.translate(0,-29+chestY+7.4*impact+3*drive);c.rotate(tilt+(air?.13:.29)*drive);c.translate(0,27);
@@ -5314,18 +5427,18 @@ button[data-lesson="active"] > .lesson-ring{
       spread:run?.10*Math.sin(phase*2-.80)*stride+.37*aftershock:slam?.12:.04+.15*falling
     };
     cloth.sway-=4*drive;cloth.spread+=.08*drive;
-    mjArm(c,false,cycle*stride,poseName,-falling,impact);mjTorso(c,cloth);
+    mjArm(c,false,cycle*stride,poseName,-falling,impact,digesting);mjTorso(c,cloth,digesting);
     if(attacking)attackingArm(c,motion,attackAge);
-    else mjArm(c,true,cycle*stride,poseName,-falling,impact);
+    else mjArm(c,true,cycle*stride,poseName,-falling,impact,digesting);
     mjMask(c,slam?.24:air?.12*falling-.02:-.06+.086*Math.sin(phase+.4)*stride+.15*impact,
-      slam?2.0:air?1.3:1.35+.90*cycle*stride);
+      slam?2.0:air?1.3:1.35+.90*cycle*stride,digesting);
     c.restore();
     if(air&&!slam){
       // The near knee crosses in front of the low waistband as the rear heel
       // swings behind the silhouette. Both boots read at the top of the arc.
       c.save();c.beginPath();c.moveTo(-36,-18);c.quadraticCurveTo(-6,-8,9,-15);
       c.lineTo(38,-23);c.lineTo(48,5);c.lineTo(-48,5);c.closePath();c.clip();
-      mjLeg(c,true,t,poseName,descending,contact,falling);c.restore();
+      mjLeg(c,true,t,poseName,descending,contact,falling,digesting);c.restore();
     }
     c.restore();
   }
@@ -5907,11 +6020,11 @@ button[data-lesson="active"] > .lesson-ring{
     }
   }
   function portalView(c,floor){
-    // Reuse the actual room paint and number plate as the view through the aperture.
+    // Both mouths display the upper destination throughout the trip.
     c.save();c.scale(.52,.52);c.translate(-68,-75);
     c.drawImage(wallRoom((floor%4+4)%4,2),0,0,W,FLOOR);
     box(c,25,35,48,20,'#253b46');box(c,25,35,48,1,'#8ea2ac');
-    label(c,String(floor+1).padStart(2,'0')+'F',49,51,14,'#d6d4b9','center');
+    label(c,'↑ '+String(floor+1).padStart(2,'0')+'F',49,51,14,'#f3e8bd','center');
     c.restore();
   }
 
@@ -5919,7 +6032,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(scale<=.014||w.stage==='travel')return;
     const q=Math.max(0,Math.min(1,w.progress));
     c.save();
-    // The near lip swallows the feet first; the upper mouth releases them first.
+    // The entry rim swallows the feet. MJ springs through the destination floor.
     if(w.stage==='entry'){
       const cx=w.entryX,cy=w.entryY,opening=1+.38*Math.sin(q*Math.PI/2);
       const rx=30*opening,ry=33*opening*(1-.37*q);
@@ -5927,8 +6040,7 @@ button[data-lesson="active"] > .lesson-ring{
       c.moveTo(cx-rx,cy);c.bezierCurveTo(cx-rx,cy+ry*1.32,cx+rx,cy+ry*1.32,cx+rx,cy);
       c.lineTo(cx+rx,cy+100);c.lineTo(cx-rx,cy+100);c.closePath();c.clip('evenodd');
     }else{
-      const edge=w.exitY+6-70*q;
-      c.beginPath();c.rect(-200,edge,820,250);c.clip();
+      c.beginPath();c.rect(-200,w.exitY-170,820,174);c.clip();
     }
     c.translate(x,y);c.rotate(w.dir*(w.stage==='entry'?.36*Math.sin(q*Math.PI):-.16*Math.sin(q*Math.PI)));
     c.scale(scale,scale);c.translate(-x,-y);draw();c.restore();
@@ -6320,7 +6432,7 @@ button[data-lesson="active"] > .lesson-ring{
     assist:{buttons:[],action:'与小浣熊留在同层，观察它击晕房客。',
       rule:'命中同一目标四次即可击晕。小浣熊的背包可保护食物。'},
     descend:{buttons:['pad-down'],action:'按圈出的下键砸穿楼板，前往下一层。',keys:'按 ↓ 或 S 砸穿楼板，前往下一层。'},
-    waitingCrate:{buttons:[],action:'请在落点等候。空投箱就位后，上键将亮起。',rule:'本次空投提供护盾，可抵挡一次攻击。'},
+    waitingCrate:{buttons:[],action:'留意飞来的补给箱。接近时，上键将亮起。',rule:'本次空投提供护盾，可抵挡一次攻击。'},
     departingCrate:{buttons:[],action:'空投箱正在撤离，即将重新开始本层练习。',rule:''},
     finished:{buttons:[],action:'六层训练已全部完成。',rule:''}
   };
@@ -6470,7 +6582,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
   const floorEventNames={crate:'雷神空投',protect:'夺回食物',portal:'奇异博士的传送门'};
   const bossWarnings={
-    slam:'浩克跃击：移出落点，或在落地前起跳。',
+    slam:'浩克即将砸地。移出落点或起跳躲避。',
     beam:'力量光束贴地扫过，接近时起跳。',
     bolts:'两发能量弹先后袭来，逐发起跳躲避。',
     feast:'首领正在取餐。近战、踩击或冲撞可打断。',
@@ -6486,22 +6598,51 @@ button[data-lesson="active"] > .lesson-ring{
     $('floor-event').hidden=true;
     if(health.dataset.floor!==String(room.floor)){
       health.dataset.floor=String(room.floor);
-      health.replaceChildren(...room.members.map(g=>{
-        const meter=document.createElement('div'),name=document.createElement('b');
-        meter.className='boss-meter';name.textContent=diners[g.kind];
-        meter.append(name,document.createElement('i'),document.createElement('small'));
+      health.replaceChildren(...room.members.map((g,index)=>{
+        const meter=document.createElement('button'),name=document.createElement('b');
+        meter.type='button';meter.className='boss-meter';meter.dataset.boss=g.kind;
+        meter.setAttribute('aria-keyshortcuts',String(index+1));
+        meter.title='锁定'+diners[g.kind]+'（数字键 '+(index+1)+'）';
+        const marker=document.createElement('span');marker.className='target-marker';marker.setAttribute('aria-hidden','true');
+        name.textContent=diners[g.kind];
+        meter.append(marker,name,document.createElement('i'),document.createElement('small'));
+        meter.addEventListener('click',()=>{if(mode==='play')selectBoss(g);});
         return meter;
       }));
     }
+    const target=window.PlatformCombat.target(s);
     room.members.forEach((g,i)=>{
-      const meter=health.children[i],value=g.bossHp+'/'+g.bossMaxHp;
+      const meter=health.children[i],value=g.bossDown?'已击败':g.bossHp+'/'+g.bossMaxHp;
+      meter.disabled=g.bossDown;
+      const pressed=String(target===g);
+      if(meter.getAttribute('aria-pressed')!==pressed)meter.setAttribute('aria-pressed',pressed);
       if(meter.lastChild.textContent!==value){
         meter.lastChild.textContent=value;
         meter.style.setProperty('--hp',(100*g.bossHp/g.bossMaxHp)+'%');
+        meter.setAttribute('aria-label',diners[g.kind]+'，'+(g.bossDown?'已击败':'生命值 '+value+'，选择目标'));
       }
     });
     write('boss-instruction',bossWarnings[room.action?.kind||room.shots[0]?.kind]||
-      '铁地板已封锁。击败'+(room.kind==='duo'?'两名首领':'奇异大专')+'后可继续下行。');
+      (room.kind==='duo'?'点按血条切换目标。击败两名首领后，铁地板解锁。':'击败奇异大专后，铁地板解锁。'));
+  }
+  function selectBoss(g){
+    if(!g||!window.PlatformCombat.selectBoss(s,g.id))return;
+    bossHud();
+  }
+  function tappedBoss(e){
+    const room=s.bossRoom;
+    if(room?.status!=='active'||room.floor!==s.player.floor)return null;
+    const r=canvas.getBoundingClientRect(),scale=r.width/420;
+    const x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale+s.camera.top;
+    let picked=null,best=Infinity;
+    for(const g of room.members){
+      const feet=engine.ground(room.floor)-(g.lift||0),dx=Math.abs(x-g.x);
+      const reach=g.kind==='strange'?27:34;
+      if(g.bossDown||dx>reach||y<feet-90||y>feet+6)continue;
+      const distance=Math.hypot(dx,(y-feet+42)*.32);
+      if(distance<best){best=distance;picked=g;}
+    }
+    return picked;
   }
   function showRewards(){
     const box=$('reward-choices');
@@ -6535,21 +6676,39 @@ button[data-lesson="active"] > .lesson-ring{
     canvas.dataset.painted=kind;
   }
   for(const canvas of document.querySelectorAll('.gear-icon'))paintRewardIcon(canvas,canvas.dataset.reward);
+  // Only announce transitions. The visible clocks follow simulation time and freeze on pause.
+  const effectClocks=new Map();
+  let effectRun;
+  function effectBadge(id,clockId,end,duration,standby,label,ended,activeText){
+    const chip=$(id),seconds=Math.ceil(end-s.time);
+    let clock=effectClocks.get(id);
+    if(!clock){clock={active:false,fadeUntil:0,percent:-1};effectClocks.set(id,clock);}
+    const active=seconds>0;
+    if(active!==clock.active){
+      clock.active=active;clock.fadeUntil=active?0:s.time+1.5;
+      write('effect-announcement',active?label:ended);
+    }
+    const phase=active?'active':standby?'ready':s.time<clock.fadeUntil?'ended':'';
+    chip.hidden=!phase;
+    if(chip.dataset.phase!==phase)chip.dataset.phase=phase;
+    if(!phase)return;
+    write(clockId,active?activeText+seconds+' 秒':standby||ended);
+    if(active){
+      const percent=Math.max(0,Math.min(100,Math.round(100*(end-s.time)/duration)));
+      if(percent!==clock.percent){chip.style.setProperty('--remaining',percent+'%');clock.percent=percent;}
+    }
+  }
   function floorEventHud(){
     const e=s.floorEvent,card=$('floor-event'),track=$('event-track');
-    const wardLeft=Math.ceil(s.eventWardUntil-s.time);
-    $('packed-bento-status').hidden=!s.shopBentoReady;
-    $('ward-status').hidden=!s.shopShieldReady&&wardLeft<=0;
-    if(!$('ward-status').hidden)write('ward-clock',wardLeft>0?wardLeft+' 秒':'遭遇房客时启用');
-    const beerLeft=Math.ceil(s.doubleBeerUntil-s.time);
-    $('double-beer-status').hidden=!(beerLeft>0);
-    if(beerLeft>0)write('double-beer-clock',beerLeft+' 秒');
-    $('latiao-status').hidden=!s.latiaoReady;
-    const freezeLeft=Math.ceil(s.freezeUntil-s.time);
-    $('gem-status').hidden=!s.timeGemReady&&!(freezeLeft>0);
-    if(!$('gem-status').hidden){
-      write('gem-clock',s.timeGemReady?'待触发':'第 '+(s.freezeFloor+1)+' 层冻结中 · '+freezeLeft+' 秒');
+    if(effectRun!==s){
+      effectRun=s;effectClocks.clear();write('effect-announcement','');
     }
+    $('packed-bento-status').hidden=!s.shopBentoReady;
+    $('latiao-status').hidden=!s.latiaoReady;
+    effectBadge('ward-status','ward-clock',s.eventWardUntil,8,s.shopShieldReady?'遇敌时启用':'','护盾已生效。','护盾已结束','');
+    effectBadge('double-beer-status','double-beer-clock',s.doubleBeerUntil,12,'','扎啤收益已加倍。','收益已复原','收益 ×2 · ');
+    effectBadge('gem-status','gem-clock',s.freezeUntil,5,s.timeGemReady?'遇敌时启用':'','时间冻结已生效。','冻结已解除',(s.freezeFloor+1)+' 层冻结 · ');
+    effectBadge('digest-status','digest-clock',s.player.digestionUntil,6,'','消化加速，饱食度消耗加倍。','消化已恢复','消耗 ×2 · ');
     const active=e?.status==='active';
     const r=s.returnChallenge;
     if(!s.warp&&r&&r.floor===s.player.floor&&['active','burning','returning','reward'].includes(r.status)){
@@ -6571,7 +6730,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(e.kind==='crate'){
       const item=airDropRewards[e.reward];
       paintRewardIcon($('crate-icon'),e.reward);
-      hint=e.phase==='departing'?'补给箱正在飞离。':e.ready?'起跳接取补给箱。':'雷神空投正在降落。';
+      hint=e.phase==='departing'?'补给箱正在飞离。':'靠近飞行中的补给箱，起跳接取。';
       if(!active)hint=e.status==='won'?item.result:'补给箱已飞离。';
       if(e.reward==='timeGem'&&e.status==='won'&&!s.timeGemReady&&s.freezeUntil>s.time)hint='时间宝石已生效，本层房客已被冻结。';
     }else if(e.kind==='protect'){
@@ -6600,10 +6759,7 @@ button[data-lesson="active"] > .lesson-ring{
     $('foodbar').firstElementChild.style.transform='scaleX('+(percent/100)+')';
     $('foodbar').classList.toggle('low',percent<=24);
     $('tray-status').classList.toggle('snapped',s.time<snapUntil);
-    const digestLeft=Math.max(0,Math.ceil(s.player.digestionUntil-s.time));
-    $('digest-status').hidden=!(digestLeft>0);
-    $('foodbar').parentElement.classList.toggle('digesting',digestLeft>0);
-    if(digestLeft>0)write('digest-clock',digestLeft+' 秒');
+    $('foodbar').parentElement.classList.toggle('digesting',s.player.digestionUntil>s.time);
     $('hearts').setAttribute('aria-label','MJ 生命值 '+hp+' / '+p.maxHp);
     write('hp-value',hp+'/'+p.maxHp);
     if($('hearts').childElementCount!==p.maxHp){
@@ -6629,7 +6785,10 @@ button[data-lesson="active"] > .lesson-ring{
     const release=!escort&&lastRelease&&s.time-lastRelease.time<1.9&&main?.floor===lastRelease.floor;
     const phase=escort?.phase||(release?'released':'');
     if(status.dataset.escort!==phase)status.dataset.escort=phase;
-    if(escort?.phase==='guard'){
+    if(main&&s.bossDockFloor===main.floor&&window.BossRooms.locked(s,main.floor)){
+      write('delivery-label','第 '+(main.floor+1)+' 层停靠');
+      write('countdown',s.player.floor===main.floor?'首领战 · '+main.foods.length+' 份':'等待击败首领');
+    }else if(escort?.phase==='guard'){
       const awake=s.guards.filter(g=>g.floor===escort.floor&&g.stun<=0).length;
       write('delivery-label','第 '+(escort.floor+1)+' 层护餐');
       write('countdown','房客 '+awake+' 人');
@@ -6699,8 +6858,11 @@ button[data-lesson="active"] > .lesson-ring{
         if(e.type==='floorEventWin'&&e.kind==='crate')sound(airDropRewards[e.reward].sound);
         if(e.type==='latiaoRevive'){sound('rescueLand');notice('滚木辣条已触发复活，获得 3 秒无敌时间。','result',8,2);}
         if(e.type==='timeFreeze')notice('时间宝石已生效，第 '+(e.floor+1)+' 层房客被冻结 5 秒。','result',6,1.7);
-        if(e.type==='floorWarpEnter'){clearMovement();sound('portal')}
-        if(e.type==='floorWarp')notice('已传送至第 '+(e.toFloor+1)+' 层。','result',8,1.65);
+        if(e.type==='floorWarpEnter'){
+          clearMovement();sound('portal');
+          notice('向上传送：第 '+(e.floor+1)+' 层 → 第 '+(e.toFloor+1)+' 层。','result',8,1.55);
+        }
+        if(e.type==='floorWarp')notice('已返回上方第 '+(e.toFloor+1)+' 层。','result',8,1.65);
         if(e.type==='wardBlock'){impact(.12,1600,180,'bandpass');notice('护盾已抵挡本次攻击。','result',6,1.5);}
         if(e.type==='beer'){
           window.BeerCurrency?.bank(e);sound('beer');
@@ -6713,6 +6875,10 @@ button[data-lesson="active"] > .lesson-ring{
         if(e.type==='challengeLate')notice('菜品已全部归还，楼层灼烧已解除。','result',6);
         if(e.type==='bossMeal')notice(e.kind==='snap'?'响指生效，餐台损失 '+e.amount+' 份食物。':diners[e.source]+'已食用一份餐台上的食物。','result',5);
         if(e.type==='bossInterrupted')notice('已打断首领动作，食物得以保留。','result',6);
+        if(e.type==='bossDefeated'){
+          const room=s.bossRoom,remaining=room?.members.find(g=>!g.bossDown);
+          if(remaining)notice(diners[e.guestKind]+'已被击败。剩余目标为'+diners[remaining.kind]+'。','result',7,2.1);
+        }
         if(e.type==='bossDigest')notice('消化法球命中，消化速度在 6 秒内加倍。','hit',6);
         if(e.type==='bossClear'){sound('delivery');notice('首领已被击败，铁地板已解锁。','result',8,2.5);}
         if(e.type==='hungerHit'){sound('hit');notice('饥饿持续，生命值减少半格。','hit',6,1.5);}
@@ -6808,7 +6974,7 @@ button[data-lesson="active"] > .lesson-ring{
     }
   }
   const directionsForLesson={melee:'靠近房客',ranged:'与房客拉开距离',ram:'冲撞房客',
-    pickup:'拾取扎啤',crate:'移至空投箱的落点',recruit:'靠近小浣熊'};
+    pickup:'拾取扎啤',crate:'靠近飞行中的补给箱',recruit:'靠近小浣熊'};
   function showLesson(){
     const floor=s.player.floor;
     const stage=completionUntil?'finished':s.practiceStage;
@@ -7173,7 +7339,11 @@ button[data-lesson="active"] > .lesson-ring{
     cancelMovedTap(e);
     const tap=canvasTaps.get(e.pointerId);
     canvasTaps.delete(e.pointerId);
-    if(tap&&mode==='play'&&!s.warp&&s.player.floor===tap.floor&&document.elementFromPoint(e.clientX,e.clientY)===canvas)act('attack');
+    if(tap&&mode==='play'&&!s.warp&&s.player.floor===tap.floor&&document.elementFromPoint(e.clientX,e.clientY)===canvas){
+      const g=tappedBoss(e);
+      if(g)selectBoss(g);
+      act('attack');
+    }
   });
   document.addEventListener('keydown',e=>{
     if(mode==='shop'){
@@ -7185,6 +7355,11 @@ button[data-lesson="active"] > .lesson-ring{
       if(mode==='play'){e.preventDefault();pause()}else if(mode==='paused'){e.preventDefault();resume()}return;
     }
     if(mode!=='play')return;
+    if(s.bossRoom?.status==='active'&&/^(Digit|Numpad)[12]$/.test(e.code)){
+      e.preventDefault();
+      if(!e.repeat)selectBoss(s.bossRoom.members[Number(e.code.at(-1))-1]);
+      return;
+    }
     if(e.code==='Space'&&e.target.closest?.('button'))return;
     const direction=directionKeys[e.code];
     if(direction){
