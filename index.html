@@ -72,9 +72,12 @@ button[data-lesson="active"] > .lesson-ring{
 .storey{flex:none;display:flex;align-items:baseline;gap:2px;min-width:54px;color:var(--amber)}
 .storey strong{font:800 clamp(28px,4.3vh,41px)/1 "Bahnschrift Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.storey span{font-size:13px}
 .meters{flex:1;min-width:70px;max-width:205px;display:grid;gap:4px}.meter-line{font-size:12px;color:#d1ded5;display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.3}
-#hearts{letter-spacing:3px;color:#ff8069;height:18px;line-height:16px}#hearts i{font-style:normal;font-family:Arial,sans-serif;font-size:18px}#hearts .gone{color:#62706a}
-#hearts i{letter-spacing:0;display:inline-block;margin-inline-end:3px}
-#hearts i.half{background:linear-gradient(90deg,#ff8069 50%,#62706a 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hp-defs{position:absolute;pointer-events:none}.hp-line{gap:4px;flex-wrap:wrap}
+#hearts{display:inline-flex;gap:1px;align-items:center;color:#ff8069}
+#hearts svg{width:13px;height:16px;fill:currentColor;stroke:currentColor;stroke-width:1.45}
+#hearts .gone{fill:none;stroke:#92a59f}#hearts .half{fill:url(#half-heart-paint)}
+#hp-value{color:#ffe3d5;font-variant-numeric:tabular-nums}
+@media(max-width:360px){#hearts svg{width:11px}}
 #foodbar{width:clamp(30px,9vw,58px);height:7px;background:#101d21;border:1px solid #667a73;border-radius:2px;overflow:hidden}#foodbar i{display:block;background:#f2bf69;height:100%;transform-origin:left}#foodbar.low i{background:#ff8268}
 #full{font:700 12px/1 "Bahnschrift",sans-serif;color:#eee3c6}.next-tray{margin-left:auto;display:grid;justify-items:end;border-left:1px solid #5c6c61;padding-left:10px;white-space:nowrap}
 .next-tray span{color:#b3c7bd;font-size:12px}.next-tray strong{color:#ffd585;font:750 clamp(18px,3.0vh,26px)/1.2 "Bahnschrift",sans-serif;font-variant-numeric:tabular-nums}
@@ -783,7 +786,9 @@ button[data-lesson="active"] > .lesson-ring{
     <div class="instrument">
       <div class="storey-block"><div class="storey"><strong id="floor">01</strong><span>层</span></div><div class="beer-meter" aria-label="本局收集扎啤">扎啤 <b id="beer-collected">0</b></div></div>
       <div class="meters">
-        <div class="meter-line"><span>生命值</span><span id="hearts" role="img" aria-label="生命值 3"><i>♥</i><i>♥</i><i>♥</i></span></div>
+        <div class="meter-line hp-line"><span>生命值</span><span id="hearts" role="img" aria-label="MJ 生命值"></span><strong id="hp-value" aria-hidden="true"></strong></div>
+        <template id="heart-slot"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17.5 2.7 10C-1.2 5.4 4.7-.2 9 4.1L10 5.2l1-1.1c4.3-4.3 10.2 1.3 6.3 5.9Z"/></svg></template>
+        <svg class="hp-defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="half-heart-paint"><stop offset="50%" stop-color="#ff8069"/><stop offset="50%" stop-color="#ff8069" stop-opacity="0"/></linearGradient></defs></svg>
         <div class="meter-line"><span>饱食度</span><div id="foodbar" role="progressbar" aria-label="饱食度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i></i></div><strong id="full">70%</strong></div>
       </div>
       <div class="next-tray" id="tray-status"><span id="delivery-label">下批补给</span><strong id="countdown">00:00</strong></div>
@@ -1262,6 +1267,7 @@ button[data-lesson="active"] > .lesson-ring{
   const runtime = typeof window === 'undefined' ? globalThis : window;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const crateContents = ['bento', 'tart', 'shield', 'doubleBeer', 'latiao', 'timeGem'];
+  const crateDepartureAt = 6, crateFlightDuration = .9;
   const ground = floor => runtime.PlatformEngine.ground(floor);
   function roll(deck, count) {
     deck.seed = (Math.imul(deck.seed, 1664525) + 1013904223) >>> 0;
@@ -1338,11 +1344,20 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function crate(s, e, age, note) {
+    if (age >= crateDepartureAt) {
+      const t = clamp((age - crateDepartureAt) / crateFlightDuration, 0, 1);
+      const exitX = e.fromX < e.targetX ? 465 : -45;
+      e.phase = 'departing';
+      e.ready = false;
+      e.x = e.targetX + (exitX - e.targetX) * t * (.4 + .6 * t);
+      e.y = e.targetY - 65 * t - 11 * Math.sin(Math.PI * t);
+      if (t === 1) finish(s, false, note);
+      return;
+    }
     const p = s.player, u = clamp(age / .85, 0, 1);
     e.x = e.fromX + (e.targetX - e.fromX) * u;
     e.y = e.targetY - 16 * (1 - u) - 13 * Math.sin(Math.PI * u);
     e.ready = u === 1;
-    if (!s.practice && age >= 6) {finish(s, false, note);return;}
     if (!e.ready || p.phase !== 'jump' || Math.abs(p.x - e.x) > 35) return;
     if (p.y + 8 < e.y || p.y - 67 > e.y + 8) return;
     applyReward(s, e.reward, note);
@@ -1466,7 +1481,7 @@ button[data-lesson="active"] > .lesson-ring{
   'use strict';
   const runtime = typeof window === 'undefined' ? globalThis : window;
   const cost = 3, swingReach = 56;
-  const chest = guard => runtime.PlatformEngine.ground(guard.floor) -
+  const chest = guard => runtime.PlatformEngine.ground(guard.floor) - (guard.lift || 0) -
     (guard.kind === 'thanos' || guard.kind === 'hulk' ? 42 : 34);
   const inReach = (p,g) => Math.abs(p.x-g.x) <= swingReach && Math.abs(p.y-36-chest(g)) <= 44;
 
@@ -1617,7 +1632,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   function isGuardVisible(s, guard) {
-    const feet = ground(guard.floor);
+    const feet = ground(guard.floor) - (guard.lift || 0);
     const head = feet - (isTall(guard) ? 73 : 61);
     return feet > s.camera.top && head < s.camera.top + s.camera.height;
   }
@@ -1890,7 +1905,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   // During a jump the leading boot is ahead of the player's centre. Relative
   // to our feet anchor, these planes intersect Hulk's hair and the guard's cap.
-  const headPlane = g => ground(g.floor) - (isTall(g) ? 68 : 56);
+  const headPlane = g => ground(g.floor) - (g.lift || 0) - (isTall(g) ? 68 : 56);
   const bootOver = (g, footX) => near(footX, g.x, isTall(g) ? 28 : 25);
   function closestResident(s, floor, x, eligible) {
     let closest=null, distance=Infinity;
@@ -2014,8 +2029,8 @@ button[data-lesson="active"] > .lesson-ring{
     return false;
   }
 
-  function lose(s, why) {
-    if (s.over) return;
+  function lose(s, why, source) {
+    if (s.over || s.player.hp > 0) return;
     if (s.latiaoReady) {
       const p = s.player;
       s.latiaoReady = false;
@@ -2028,7 +2043,7 @@ button[data-lesson="active"] > .lesson-ring{
     }
     cancelMove(s);
     s.over = why;
-    note(s, 'end', s.player.x, s.player.y, {why});
+    note(s, 'end', s.player.x, s.player.y, {why, source});
   }
 
   function impact(s) {
@@ -2104,6 +2119,7 @@ button[data-lesson="active"] > .lesson-ring{
     s.stuns++;
     g.stun = isCombatPractice(s) ? .9 : 9;
     g.stunProgress = 0; g.companionHits = 0; g.windup = 0; g.swipe = 0; g.mark = null; g.charge = null;
+    g.strike = null; g.lift = 0;
     if (s.practiceStage==='melee' && attack==='sausage') s.practiceStage='descend';
     if (p.floor===g.floor && !s.warp && g.floor>s.departedThrough && stopAhead(s,g.floor) &&
         roomCleared(s,g.floor)) s.pendingStops.set(g.floor,{cleared:true});
@@ -2217,7 +2233,7 @@ button[data-lesson="active"] > .lesson-ring{
     for (const g of s.guards) {
       if (frozenFloor(s,g.floor)) {
         // Absolute cast clocks pause too, so spells resume at the same frame after thaw.
-        for (const cast of [g.mark,g.charge,g.portal,g.sauce]) {
+        for (const cast of [g.mark,g.charge,g.portal,g.sauce,g.strike]) {
           if (!cast) continue;
           cast.startedAt += dt;
           if (Number.isFinite(cast.until)) cast.until += dt;
@@ -2229,9 +2245,10 @@ button[data-lesson="active"] > .lesson-ring{
       const level = !s.warp && p.floor === g.floor && p.phase !== 'smash';
       const stopped = g.stun > 0 || g.windup > 0 || g.portal || g.sauce;
       const mealHere = s.route.floor === g.floor && s.route.serving && s.routeTray.foods.length > 0;
-      g.chasing = level && p.invul <= 0 && !stopped && !g.held && g.kind !== 'ironman' &&
+      g.chasing = level && p.invul <= 0 && !stopped && !g.held && g.kind !== 'ironman' && g.kind !== 'strange' &&
         (g.pursuer || !mealHere || near(g.x,p.x,82));
       if (g.chasing) pursuePlayer(g,p.x,dt);
+      else if (g.strike) {g.walking=false; g.stride=0;}
       else if (g.kind !== 'ironman') patrol(g,dt,stopped ? 0 : g.held ? .22 : 1);
       g.cooldown = Math.max(0, g.cooldown - dt);
       g.swipe = Math.max(0, g.swipe - dt);
@@ -2270,10 +2287,15 @@ button[data-lesson="active"] > .lesson-ring{
         near(buddy.y, ground(g.floor), 25) && near(buddy.x, g.x, 63);
       if (g.windup > 0) {
         g.windup = Math.max(0, g.windup - dt);
+        if (g.strike) {
+          advanceStrike(s,g,level);
+          if (s.over) return;
+          continue;
+        }
         if (g.windup === 0) {
           g.swipe = g.mark ? 0.32 : 0.23; g.cooldown = g.mark ? 4.2 : 1.85;
           if (g.mark) {
-            g.mark = null;
+            g.mark = null; g.lastStrike='snap';
             if (!s.warp && p.floor === g.floor && g.floor>s.departedThrough) snapFood(s, g);
           } else {
             if (buddyInReach) hurtBuddy(s, g.kind);
@@ -2282,21 +2304,57 @@ button[data-lesson="active"] > .lesson-ring{
           }
         }
       } else if (g.cooldown <= 0) {
-        const snap = g.kind === 'thanos' && level && g.floor>s.departedThrough && near(p.x,g.x,89) &&
+        const snap = g.kind === 'thanos' && g.lastStrike!=='snap' && level && g.floor>s.departedThrough && near(p.x,g.x,89) &&
           s.trays.reduce((sum,tray) => sum + tray.foods.length,0) >= 2;
-        if (!snap && !buddyInReach && !(inReach && p.invul <= 0)) continue;
+        const kind = {thanos:'punch',hulk:'slam',strange:'spell'}[g.kind];
+        const reach = kind==='spell' ? 330 : kind==='slam' ? 115 : kind==='punch' ? 84 : 69;
+        const targetsMJ=level && p.invul <= 0 && near(g.x,p.x,reach) && (kind==='spell' || low);
+        if (!snap && !(buddyInReach && kind!=='spell') && !targetsMJ) continue;
         // Give one readable close-range cue at a time while both roommates flank MJ.
         if (!snap && s.guards.some(other => other !== g && other.floor === g.floor && other.windup > 0 && !other.mark)) continue;
-        if (!snap) g.facing = g.dir = (inReach ? p.x : buddy.x) < g.x ? -1 : 1;
-        g.windup = snap ? 0.78 : 0.50;
+        const targetX = targetsMJ ? p.x : buddy.x;
+        if (!snap) g.facing = g.dir = targetX < g.x ? -1 : 1;
+        g.windup = snap ? .78 : kind==='slam' ? .87 : kind==='spell' ? .74 : kind==='punch' ? .62 : .50;
         if (snap) {
           g.mark = {startedAt: s.time, until: s.time + g.windup};
+        } else if (kind) {
+          const landing = g.x + clamp(targetX-g.x,-88,88);
+          g.strike = {kind,startedAt:s.time,duration:g.windup,fromX:g.x,
+            targetX:kind==='slam' ? clamp(landing,30,390) : targetX,dir:g.facing};
         }
-        const warning = {floor:g.floor,kind:g.kind,residentId:g.id};
+        const warning = {floor:g.floor,kind:g.kind,residentId:g.id,attack:snap?'snap':kind||'swipe'};
         if (snap) warning.line = '击晕灭霸可阻止响指。';
         note(s,'warn',g.x,ground(g.floor)-70,warning);
       }
     }
+  }
+
+  function advanceStrike(s,g,level) {
+    const a=g.strike, base=ground(g.floor);
+    if (a.kind==='slam') {
+      const flight=clamp((1-g.windup/a.duration-.29)/.71,0,1);
+      g.x=mix(a.fromX,a.targetX,smooth(flight));
+      g.lift=48*4*flight*(1-flight);
+    }
+    if (g.windup>0) return;
+    g.strike=null; g.lift=0; g.lastStrike=a.kind; g.lastStrikeDir=a.dir;
+    g.swipe=a.kind==='slam' ? .34 : .27;
+    g.cooldown=a.kind==='spell' ? 2.85 : a.kind==='slam' ? 2.25 : 1.95;
+    if (a.kind==='spell') {
+      if (!level) return;
+      const x=g.x+a.dir*Math.min(23,Math.abs(a.targetX-g.x)), y=base-24;
+      note(s,'residentStrike',x,y,{kind:a.kind,guestKind:g.kind,residentId:g.id,dir:a.dir,floor:g.floor});
+      s.bolts.push({id:s.eventId,kind:'spell',floor:g.floor,x,previousX:x,y,dir:a.dir,vx:210*a.dir,radius:7,startedAt:s.time});
+      return;
+    }
+    note(s,'residentStrike',g.x,base,{kind:a.kind,guestKind:g.kind,residentId:g.id,dir:a.dir,floor:g.floor});
+    const connects = actor => {
+      const dx=(actor.x-g.x)*a.dir;
+      return actor.floor===g.floor && actor.invul<=0 && near(actor.y,base,a.kind==='slam'?22:34) &&
+        (a.kind==='slam' ? Math.abs(dx)<=63 : dx>=-12 && dx<=90);
+    };
+    if (!s.warp && s.companion.status==='active' && connects(s.companion)) hurtBuddy(s,g.kind);
+    if (level && connects(s.player)) hurt(s,g.x,g.kind);
   }
 
   function pursuePlayer(g, target, dt) {
@@ -2329,7 +2387,7 @@ button[data-lesson="active"] > .lesson-ring{
     p.hp = Math.max(0, p.hp - 1); p.invul = 1.9; p.dir = p.x < x ? -1 : 1;
     p.x = clamp(p.x + p.dir * 13, 26, 394);
     note(s, 'hit', p.x, p.y - 28, {source, floor: p.floor});
-    if (p.hp <= 0) lose(s, 'hp');
+    if (p.hp <= 0) lose(s, 'hp', source);
   }
 
   function updateCannon(s, g) {
@@ -2374,9 +2432,16 @@ button[data-lesson="active"] > .lesson-ring{
       const trackMotion = oldFloor === p.floor && !wasWarping && b.startedAt < s.time;
       const mjTime = p.phase === 'smash' ? Infinity :
         contact(p, trackMotion ? oldPX : p.x, trackMotion ? oldPY : p.y, 14, 64);
-      const buddyTime = buddy.status === 'active' ? contact(buddy,buddy.x,buddy.y,12,36) : Infinity;
+      const buddyTime = b.kind!=='spell' && buddy.status === 'active' ? contact(buddy,buddy.x,buddy.y,12,36) : Infinity;
       if (buddyTime < Infinity && (buddyTime < mjTime || (buddyTime === mjTime && (buddy.x-p.x)*b.dir<=0))) hurtBuddy(s, 'cannon');
-      else if (mjTime < Infinity) hurt(s, b.previousX-b.dir*24, 'cannon');
+      else if (mjTime < Infinity) {
+        if (b.kind==='spell') {
+          if (!runtime.FloorEvents?.block(s,'strange',note)) {
+            p.digestionUntil=s.time+5;
+            note(s,'digest',p.x,p.y-57,{floor:p.floor,until:p.digestionUntil,multiplier:2});
+          }
+        } else hurt(s, b.previousX-b.dir*24, 'cannon');
+      }
       else return true;
       return false;
     });
@@ -2453,28 +2518,18 @@ button[data-lesson="active"] > .lesson-ring{
     startReturn(s, food, 'leftover', g.floor, x, y, fromKind);
   }
 
-  function applyDigestion(s, g) {
-    const v = g.portal, p = s.player;
-    if (s.warp || v.affected || p.floor !== g.floor || p.phase === 'smash') return;
-    v.affected = true;
-    p.digestionUntil = s.time + 5;
-    note(s, 'digest', p.x, p.y - 57, {floor: g.floor, until: p.digestionUntil, multiplier: 2});
-  }
-
   function sendThroughPortal(s, g, food, trayId) {
     const base = ground(g.floor), fromX = g.x + 13 * g.dir;
     const toX = clamp(fromX + (fromX < 210 ? 97 : -97), 48, 372);
-    g.portalUsed = true; g.windup = 0;
+    g.portalUsed = true; g.windup = 0; g.strike=null;
     g.portal = {food, floor: g.floor, fromX, fromY: base - 42, x: fromX, y: base - 42,
-      toX, toY: base - 118, startedAt: s.time, duration: 1.65, progress: 0, affected: false};
+      toX, toY: base - 118, startedAt: s.time, duration: 1.65, progress: 0};
     note(s, 'portal', fromX, base - 42, {...foodInfo(food, g.floor), residentId:g.id, toX, toY: base - 118, trayId,
       line: '食物传送前可起跳拦截。'});
-    applyDigestion(s, g);
   }
 
   function advancePortal(s, g) {
     const v = g.portal;
-    applyDigestion(s, g);
     v.progress = clamp((s.time - v.startedAt) / v.duration, 0, 1);
     const t = smooth(v.progress);
     v.x = mix(v.fromX, v.toX, t);
@@ -2576,7 +2631,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function takeFromTray(s, tray, g, source) {
     const floor = g.floor;
-    if (g.kind === 'ironman' || g.stun > 0 || g.held || g.portal || !tray.foods.length || frozenFloor(s,floor)) return false;
+    if (g.kind === 'ironman' || g.stun > 0 || g.lift > 0 || g.held || g.portal || !tray.foods.length || frozenFloor(s,floor)) return false;
     const stop=s.escort?.floor===floor ? s.escort : null;
     if (source==='supply' && (floor<=s.departedThrough || s.pendingStops.get(floor)?.cleared)) return false;
     const lastCall=stop?.phase==='lastCall' ? stop : null;
@@ -2910,8 +2965,9 @@ button[data-lesson="active"] > .lesson-ring{
     if (dash && oldPX !== s.player.x && oldFloor === s.player.floor) {
       const shoulder = dash.dir * 12, base = ground(oldFloor);
       for (const g of s.guards) {
+        const feet=base-(g.lift || 0);
         if (g.floor === oldFloor && g.stun <= 0 && sweptContact(
-          oldPX + shoulder - g.x, oldPY - base, s.player.x + shoulder - g.x, s.player.y - base,
+          oldPX + shoulder - g.x, oldPY - feet, s.player.x + shoulder - g.x, s.player.y - feet,
           -26, 26, isTall(g) ? -68 : -56, 8)) stunGuard(s, g, 'dash');
       }
     }
@@ -3007,7 +3063,9 @@ button[data-lesson="active"] > .lesson-ring{
       case 'crate':
         runtime.FloorEvents.update(s,dt,note,oldX,oldY,warpUp);
         if (s.floorEvent.status==='won') s.practiceStage='descend';
-        else if (wasJumping && p.phase==='run')
+        else if (s.floorEvent.status==='missed')
+          retryPracticeFloor(s,'空投箱已撤离。请重新拾取扎啤，并在空投箱停留期间起跳接取。');
+        else if (wasJumping && p.phase==='run' && s.floorEvent.phase!=='departing')
           retryPracticeFloor(s,'未接到空投。请先拾取扎啤，再到空投箱下方起跳。');
         break;
       case 'recruit':
@@ -3106,7 +3164,18 @@ button[data-lesson="active"] > .lesson-ring{
   function held(c,g,pose){
     if(pose)window.PlatformArt?.renderFood?.(c,g.held.kind,pose.x,pose.y-1,.85,g.held);
   }
+  function rune(c,x,y,r,angle){
+    c.save();c.translate(x,y);c.scale(r/12,r/12);c.rotate(angle);
+    for(const [radius,width,color] of [[11.7,3,'#88452f'],[11.7,1.35,'#ffd789'],[8.6,.8,'#ffc46a']]){
+      c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.stroke();
+    }
+    shape(c,'M0-10L8.7 5H-8.7ZM0 10L-8.7-5H8.7Z',null,'#ffd175',1);
+    for(let i=0;i<8;i++){c.rotate(Math.PI/4);line(c,[0,-10,0,-13.5],'#ffedaf',1.1);}
+    c.restore();
+  }
   function doctor(c,g,time,walk){
+    const cast=g.strike?.kind==='spell',fired=g.lastStrike==='spell'&&g.swipe>0;
+    const build=cast?clamp01(1-g.windup/g.strike.duration):0;
     const stunned=g.stun>0,meal=mealPose(g),sway=stunned?1:Math.sin(time*2.3+g.floor)*.42+walk.rise*1.2;
     const active=!stunned&&!!g.portal;
     legs(c,g,walk);
@@ -3122,12 +3191,13 @@ button[data-lesson="active"] > .lesson-ring{
     shape(c,'M-4-43L1-34 6-43',null,'#d6ae69',1.1);
     shape(c,'M-1-36Q2-39 5-35Q2-31-1-36Z','#f3c968','#765b3a',.9);
     const wave=stunned?0:Math.sin(time*2.8)*1.2;
-    const rearX=-20+walk.swing*6,rearY=-40-wave+Math.max(0,walk.step)*2.7;
+    const rearX=cast?-12:-20+walk.swing*6,rearY=cast?-54:-40-wave+Math.max(0,walk.step)*2.7;
     arm(c,-10,-38,-18+walk.swing*2,-31,rearX,rearY,'#285575','#5288a2',5.8);
     c.save();c.translate(rearX+20,rearY+40);
     shape(c,'M-23-41L-24-46-22-47-20-43-20-47-18-46-17-41-19-38Z','#e2b88d',ink,.9);
     c.restore();
-    const hx=meal?.x??(active?27:21-walk.swing*5.8),hy=meal?.y??(active?-39:-32+wave-walk.step*2);
+    const hx=cast?14+build*9:fired?31:meal?.x??(active?27:21-walk.swing*5.8);
+    const hy=cast?-31+build*6:fired?-24:meal?.y??(active?-39:-32+wave-walk.step*2);
     arm(c,9,-39,15,-30,hx,hy,'#305b79','#5998b0',6);
     oval(c,hx,hy,3,2.5,'#e6bd94',ink);
     if(!meal){line(c,[hx+1,hy-1,hx+4,hy-3,hx+6,hy-7],'#e9c797',1.7);line(c,[hx+2,hy,hx+7,hy-1],'#d0a481',1.7);}
@@ -3138,13 +3208,18 @@ button[data-lesson="active"] > .lesson-ring{
     line(c,[0,-2,3,-3,5,-2],'#473537',1.1);line(c,[7,-2,10,-3],'#473537',1.1);
     line(c,[4,-1,5,1,7,1],'#a17b69',.8);
     shape(c,'M0 3Q4 0 8 2L7 4 4 3 1 5ZM1 7L4 8 7 6 5 10 2 9Z','#43383a',null);
-    c.restore();held(c,g,meal);c.restore();
+    c.restore();held(c,g,cast||fired?meal&&{x:rearX,y:rearY}:meal);
+    if(cast)rune(c,hx+7,hy,6+10*build,build*2.6);
+    c.restore();
   }
   function titan(c,g,time,walk){
     const stunned=g.stun>0,meal=mealPose(g),sway=stunned?1.5:Math.sin(time*2+g.floor)*.46+walk.rise*.92;
     const wind=!stunned&&!!g.mark;
+    const punch=g.strike?.kind==='punch',thrust=g.lastStrike==='punch'&&g.swipe>0;
+    const load=punch?clamp01(1-g.windup/g.strike.duration):0;
+    const extension=thrust?Math.min(1,g.swipe/.15):0;
     legs(c,g,walk);
-    c.save();c.translate(0,sway);c.rotate(walk.swing*.029);
+    c.save();c.translate(8*extension-4*load,sway+2*load);c.rotate(walk.swing*.029+.08*extension-.13*load);
     shape(c,'M-17-48Q-22-47-23-39L-17-28-14-18Q0-14 15-19L18-30 22-38Q23-48 13-50L5-52-9-51Z','#414350',ink,2);
     shape(c,'M-19-46L-10-51-3-44 5-43 12-50 22-44 18-39 8-42 2-34-5-36-10-44-17-40Z','#c09248');
     line(c,[-17,-45,-10,-48,-4,-42,4,-41,12,-47,18,-43],'#f0cf83',1.55);
@@ -3168,10 +3243,14 @@ button[data-lesson="active"] > .lesson-ring{
     const rearX=wind&&meal?-18:-18+walk.swing*5,rearY=wind&&meal?-29:-24+walk.step*1.9;
     arm(c,-15,-40,-21+walk.swing*2,-31,rearX,rearY,'#815791','#a879ad',8);
     oval(c,rearX+1,rearY+1,5,4.5,'#94679c',ink);
-    const x=wind?19:(meal?.x??23-walk.swing*4.6),y=wind?-45:(meal?.y??-28-walk.step*1.5);
-    arm(c,15,-43,23,-37,x,y,'#7f558c','#ab78ad',8);
+    const x=punch?19-19*load:thrust?18+32*extension:wind?19:(meal?.x??23-walk.swing*4.6);
+    const y=punch?-36-5*load:thrust?-34:wind?-45:(meal?.y??-28-walk.step*1.5);
+    arm(c,15,-43,thrust?18+17*extension:23,punch?-32:-37,x,y,'#7f558c','#ab78ad',8);
     c.save();c.translate(x,y);c.rotate(wind?-.18:.12);
-    if(wind){
+    if(punch||thrust){
+      shape(c,'M-8-4Q-9-9-4-10L6-10 10-7 11 0 7 5-2 7-8 3Z','#c89849','#684832',1.3);
+      line(c,[-4,-7,-3,-3,0,-4,0,-8,3,-8,4,-4,7,-5,7,-8],'#f9d688',1.15);
+    }else if(wind){
       // Thumb presses against the folded middle finger. The index stays upright.
       shape(c,'M-6 4L-8-2-7-6Q-6-9-4-8L-3-5-3-12Q-2-16 0-13L1-6 4-7 5-10Q7-12 8-9L8-6 5-2 8-3Q11-3 9 0L5 5 1 7-4 6Z','#b17f38');
       line(c,[1,-3,4,-6,7,-7],'#f4ca72',1.45);
@@ -3192,7 +3271,7 @@ button[data-lesson="active"] > .lesson-ring{
     line(c,[-10,1,-8,3,-5,3],'#b78eb6',.9);
     line(c,[-2,5,2,4,7,4],'#60465e',1.25);
     for(let i=0;i<5;i++)line(c,[-6+i*3,7,-5+i*2.7,10.3+(i===2?1:0)],'#654c72',.95);
-    c.restore();held(c,g,wind&&meal?{x:rearX,y:rearY}:meal);c.restore();
+    c.restore();held(c,g,(wind||punch||thrust)&&meal?{x:rearX,y:rearY}:meal);c.restore();
   }
   function sauceBottle(c,x,y,angle,squeeze){
     c.save();c.translate(x,y);c.rotate(angle);c.scale(1-squeeze*.13,1+squeeze*.05);
@@ -3244,7 +3323,10 @@ button[data-lesson="active"] > .lesson-ring{
     const rearX=serving?16:-18+walk.swing*4,rearY=serving?-34:-22+walk.step*2.1;
     arm(c,-16,-36,serving?-8:-23,serving?-25:-28,rearX,rearY,'#70507a','#956b9a',6.7);
     oval(c,rearX,rearY,3.9,3.2,'#54445e',ink);
-    const hx=meal?.x??(serving?serving.x:23-walk.swing*3.5),hy=meal?.y??(serving?serving.y:-28-walk.step*1.4);
+    const swing=!serving&&!stunned&&g.swipe>0?Math.min(1,g.swipe/.17):0;
+    const cocked=!serving&&!stunned&&g.windup>0?clamp01(1-g.windup/.5):0;
+    const hx=swing?24+20*swing:cocked?18-12*cocked:meal?.x??(serving?serving.x:23-walk.swing*3.5);
+    const hy=swing?-29:cocked?-40-13*cocked:meal?.y??(serving?serving.y:-28-walk.step*1.4);
     arm(c,15,-37,serving?27:21,serving?-41:-28,hx,hy,'#74517c','#a172a2',6.3);
     oval(c,hx,hy,3,2.6,'#51415e',ink);
     // Soft cheek makeup, smeared black eye sockets and asymmetrical green locks.
@@ -3261,7 +3343,9 @@ button[data-lesson="active"] > .lesson-ring{
     if(serving){
       dressDish(c,g,serving);sauceBottle(c,hx,hy,serving.angle,Math.sin(serving.amount*Math.PI));
     }else{
-      held(c,g,meal);sauceBottle(c,meal?rearX:hx+1,meal?rearY:hy,-.28+walk.swing*.07,0);
+      const striking=cocked>0||swing>0;
+      held(c,g,striking&&meal?{x:rearX,y:rearY}:meal);
+      sauceBottle(c,meal&&!striking?rearX:hx+1,meal&&!striking?rearY:hy,-.28+walk.swing*.07-.6*cocked+1.7*swing,swing*.8);
     }
     c.restore();
   }
@@ -3360,7 +3444,8 @@ button[data-lesson="active"] > .lesson-ring{
     line(c,[-1,5,3,4.2,6,4.8],'#6c4c40',.9);
     shape(c,'M-11-4L-8-6-7-1-8 4-10 2Z','#84433e','#5f3d3b',.7);c.restore();
     // Local palm (26,-29) coincides with the simulator's fixed muzzle.
-    const hx=stunned?15:26,hy=stunned?-23:-29;
+    const recoil=!charging&&g.swipe>0?clamp01(g.swipe/.21):0;
+    const hx=stunned?15:26-recoil*8,hy=stunned?-23:-29-recoil*3;
     arm(c,12,-43,17,-34,hx-1,hy,'#9c473e','#d1a05a',6.6);
     shape(c,'M10-47L16-47 19-42 17-38 12-40 8-43Z','#b95647','#633d3c',1.1);
     c.save();c.translate(hx,hy);
@@ -3412,6 +3497,11 @@ button[data-lesson="active"] > .lesson-ring{
   function bolt(c,b){
     const radius=b.radius,dir=b.dir||Math.sign(b.vx),tail=Math.min(17,Math.abs(b.vx)*.06);
     c.save();c.translate(b.x,b.y);c.scale(dir,1);
+    if(b.kind==='spell'){
+      shape(c,'M-22 0Q-15-3-5-4L1-2 3 0-5 4Q-12 2-22 0Z','#f4aa4f','#874934',.8);
+      rune(c,0,0,radius,(b.x*dir)*.09);
+      oval(c,0,0,2.2,2.2,'#fff6b6');c.restore();return;
+    }
     // The bright core is the collision disk. Its short spent trail tapers behind it.
     line(c,[-tail,0,-radius+1,0],'rgba(119,210,218,.56)',3.05);
     line(c,[-tail*.72,0,-radius*.72,0],'#bdeddf',1.6);
@@ -3487,6 +3577,23 @@ button[data-lesson="active"] > .lesson-ring{
     digestion(c,s);
     for(const e of s.events||[]){
       const age=s.time-e.time;if(age<0)continue;
+      if(e.type==='residentStrike'&&age<.3){
+        const u=age/.3;
+        c.save();c.translate(e.x,e.y);c.scale(e.dir||1,1);c.globalAlpha=1-u;
+        if(e.kind==='slam'){
+          const reach=9+53*u;
+          for(const side of [-1,1]){
+            c.save();c.scale(side,1);
+            line(c,[2,-1,reach*.45,-4,reach*.65,-1,reach*.86,-3,reach,0],'#ffd589',2.5-1.5*u);
+            for(let i=0;i<3;i++)line(c,[reach*.7+i*5,-3,reach*.7+i*6+2,-5-(i%2)*6*(1-u)],'#e7be86',1.25);
+            c.restore();
+          }
+        }else if(e.kind==='punch'){
+          line(c,[18,-35,53+8*u,-34],'#fbe7ab',2.2);
+          line(c,[24,-30,48+10*u,-30],'#d7a461',1.3);
+        }else if(e.kind==='spell')rune(c,0,0,9+8*u,u*2);
+        c.restore();
+      }
       if(e.type==='snap'&&age<.4){
         for(const dish of e.removed||[])if(dish.slot>=0)dishDust(c,dish,age);
         if(age<.32)spark(c,e,age,'#fff0b8');
@@ -3521,7 +3628,7 @@ button[data-lesson="active"] > .lesson-ring{
   function supports(kind){return residentKinds.has(kind);}
   function draw(c,g,groundY,time){
     if(!supports(g.kind))return false;
-    const dir=facing(g),walk=gait(g);
+    const dir=(g.swipe>0&&g.lastStrike!=='snap'&&g.lastStrikeDir)||facing(g),walk=gait(g);
     c.save();c.translate(g.x,groundY);c.scale(dir,1);c.lineCap='round';c.lineJoin='round';
     if(g.kind==='strange')doctor(c,g,time,walk);
     else if(g.kind==='thanos')titan(c,g,time,walk);
@@ -3667,13 +3774,15 @@ button[data-lesson="active"] > .lesson-ring{
         path(c, [[-dir*18,y],[-dir*(30+i*4),y-2]], null, '#ffdd97c9', 1.8);
       }
     }
-    c.rotate(e.ready ? Math.sin(s.time*3.2)*.035 : dir*-.13);
+    const departing = e.phase === 'departing';
+    c.rotate(departing ? -dir*.23 : e.ready ? Math.sin(s.time*3.2)*.035 : dir*-.13);
     const glow = c.createRadialGradient(0,0,6,0,0,31);
     glow.addColorStop(0,'#ffe4a85e'); glow.addColorStop(1,'#ffe4a800');
     c.fillStyle=glow; c.fillRect(-31,-31,62,62);
     // Winged brass cooler, with a dark front label amid the food and loose coins.
     for (const side of [-1,1]) {
       c.save(); c.scale(side,1);
+      if (departing) {c.translate(12,-6);c.rotate(Math.sin(s.time*25)*.32);c.translate(-12,6);}
       path(c,[[12,-9],[25,-14],[22,-7],[17,-5],[21,-6],[18,-1],[12,1]],'#d7e0cc',ink,1.6);
       c.restore();
     }
@@ -3684,7 +3793,7 @@ button[data-lesson="active"] > .lesson-ring{
     c.fillStyle='#fff4cf';c.textAlign='center';c.textBaseline='middle';
     c.font='900 9px Bahnschrift,Arial,sans-serif';c.fillText('67',0,3.5);
     c.restore();
-    rewardSign(c,s,e,drawFood);
+    if (!departing) rewardSign(c,s,e,drawFood);
   }
 
   const cap = t => Math.max(0,Math.min(1,t));
@@ -3778,7 +3887,7 @@ button[data-lesson="active"] > .lesson-ring{
 
   function room(c,s) {
     const e=s.floorEvent;
-    if(!e||e.status!=='active'||e.floor!==s.player.floor||e.kind!=='crate')return;
+    if(!e||e.status!=='active'||e.floor!==s.player.floor||e.kind!=='crate'||e.phase==='departing')return;
     c.save();crateGuide(c,e,window.PlatformEngine.ground(e.floor));c.restore();
   }
 
@@ -3924,6 +4033,7 @@ button[data-lesson="active"] > .lesson-ring{
 (function () {
   'use strict';
   const W = 420, FLOOR = 150, ink = '#14272c';
+  const breakHalfWidth=56;
   const paths = new Map();
   const rooms = new Map();
   function outline(c, data, fill, stroke = null, weight = 1) {
@@ -4096,11 +4206,24 @@ button[data-lesson="active"] > .lesson-ring{
     const value=String(i+1).padStart(2,'0');
     box(c,27,y-95,45,23,'#18353a');box(c,27,y-95,45,1.5,'#ac9c77');
     label(c,value+'F',49.5,y-78,15,'#e2d8ad','center');
-    const gaps=(damage||[]).filter(d=>d.floor===i).map(d=>[Math.max(0,d.x-18),Math.min(W,d.x+18)]).sort((a,b)=>a[0]-b[0]);
+    const breaks=(damage||[]).filter(d=>d.floor===i).map(d=>[Math.max(0,d.x-breakHalfWidth),Math.min(W,d.x+breakHalfWidth)]).sort((a,b)=>a[0]-b[0]);
+    const gaps=[];
+    for(const interval of breaks){
+      const previous=gaps[gaps.length-1];
+      if(previous&&interval[0]<=previous[1])previous[1]=Math.max(previous[1],interval[1]);
+      else gaps.push(interval);
+    }
     let at=0;
     for(const [a,b] of gaps){
       if(a>at)deckSection(c,at,a,y);
-      line(c,a,y+2,a+6,y+7,'#d1a37a',2);line(c,b,y+2,b-5,y+9,'#9b7659',2);
+      box(c,a,y,b-a,12,gradient(c,0,y,0,y+12,[[0,'#101d24c2'],[1,'#101d2430']]));
+      for(const [edge,dir] of [[a,1],[b,-1]]){
+        if(edge===0||edge===W)continue;
+        c.save();c.translate(edge,y);c.scale(dir,1);
+        outline(c,'M-2 0L5 1 3 4 8 7 1 9 4 12-2 14Z','#93765c','#463d36',.8);
+        line(c,0,.8,4,.9,'#efc994',1.6);
+        line(c,1,6,8,9,'#c6a284',1.4);c.restore();
+      }
       at=Math.max(at,b);
     }
     if(at<W)deckSection(c,at,W,y);
@@ -4415,8 +4538,14 @@ button[data-lesson="active"] > .lesson-ring{
     return {swing:Math.sin(phase)*stride,bob:Math.cos(phase*2)*stride};
   }
   function hulk(c,x,y,dir,t,g) {
-    c.save();c.translate(x,y);c.scale(dir,1);
+    c.save();c.translate(x,y-(g.lift||0));c.scale(dir,1);
     const stun=(g.stun||0)>0,wind=(g.windup||0)>0;
+    const leap=g.strike?.kind==='slam',landing=g.lastStrike==='slam'&&g.swipe>0;
+    const airborne=Math.min(1,(g.lift||0)/24);
+    if(leap||landing){
+      const crouch=landing?g.swipe/.34:(1-airborne)*.7;
+      c.scale(1+.14*crouch-.04*airborne,1-.21*crouch+.055*airborne);
+    }
     const gait=walkingLegs(c,g);
     c.translate(gait.swing*.65,stun?3:Math.sin(t*3+.2)*.55+gait.bob*.92);
     if(stun)c.rotate(Math.sin(t*7)*.045);
@@ -4439,7 +4568,17 @@ button[data-lesson="active"] > .lesson-ring{
       meal.y=palmY+(meal.y-palmY)*mix-4*Math.sin(Math.PI*mix);
       meal.handoff=true;
     }
-    if(meal)eatingArm(c,meal.handoff?{...meal,x:Math.max(0,meal.x)}:meal);
+    if(leap||landing){
+      for(const side of [-1,1]){
+        const handX=side*(landing?27:23),handY=landing?-11:-53-19*airborne;
+        const elbowX=side*(landing?24:34),elbowY=landing?-26:-43-13*airborne;
+        for(const [color,width] of [[ink,13],[side<0?'#78a75c':'#88bb69',9.5]]){
+          c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';
+          c.beginPath();c.moveTo(side*16,-43);c.lineTo(elbowX,elbowY);c.lineTo(handX,handY);c.stroke();
+        }
+        fist(c,handX,handY,1.04,'#99c76e');
+      }
+    }else if(meal)eatingArm(c,meal.handoff?{...meal,x:Math.max(0,meal.x)}:meal);
     else {
       outline(c,'M11 -45 Q20 -52 25 -44 L28 -36 32 -39 35 -34 Q32 -24 23 -27 Q15 -28 15 -35Z','#75a95f',ink,1.8);
       fist(c,32,-36,.77,'#89b967');
@@ -4455,7 +4594,7 @@ button[data-lesson="active"] > .lesson-ring{
         outline(c,'M3 0 Q2 -3 4 -4 Q7 -5 7 -2 L6 1Z','#9bc777',ink,.85);
       }
       c.restore();
-    }else{
+    }else if(!leap&&!landing){
       c.save();c.translate(-17,-46);c.rotate(stun?-.55:wind?1.50:.16-swing*1.82+gait.swing*.56);
       outline(c,'M-6 -1 Q-5 -7 2 -8 Q9 -7 10 0 L7 11 3 16 -5 13 -9 7Z','#88bb69',ink,1.9);
       outline(c,'M-6 1 Q-5 -4 0 -5',null,'#c0d78b',2);
@@ -4572,7 +4711,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
   function drawResident(c,g,base,t){
     if(g.kind==='hulk'){
-      hulk(c,g.x,base,g.facing||g.dir||1,t,g);
+      hulk(c,g.x,base,(g.swipe>0&&g.lastStrikeDir)||g.facing||g.dir||1,t,g);
       return true;
     }
     return window.MJResidents?.draw(c,g,base,t)===true;
@@ -4582,7 +4721,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(Math.abs(p.x-x)<29&&y>p.y-65&&y<p.y-5)return true;
     return (s.guards||[]).some(g=>{
       if(!isResident(g.kind))return false;
-      const ground=physicalGround(g.floor),large=g.kind==='hulk'||g.kind==='thanos';
+      const ground=physicalGround(g.floor)-(g.lift||0),large=g.kind==='hulk'||g.kind==='thanos';
       return Math.abs(g.x-x)<(large?23:15)&&y>ground-(large?61:49)&&y<ground-5;
     });
   }
@@ -4682,10 +4821,18 @@ button[data-lesson="active"] > .lesson-ring{
     c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='#735034';c.lineWidth=.8;c.stroke();
   }
   function meleeWarning(c,g,base){
-    if(!g.windup||g.mark||g.stun>0)return;
-    const charge=Math.min(1,Math.max(0,1-g.windup/.5));
+    if(!g.windup||g.mark||g.stun>0||g.strike?.kind==='spell')return;
+    const attack=g.strike,charge=Math.min(1,Math.max(0,1-g.windup/(attack?.duration||.5)));
+    if(attack?.kind==='slam'){
+      c.save();c.translate(attack.targetX,base-2);
+      ellipse(c,0,0,63,6,'#92391f63','#f0a466',1.5);
+      ellipse(c,0,0,Math.max(5,63*(1-charge)),5.2,null,'#fff2b7',1.5);
+      for(const side of [-1,1])line(c,side*63,-4,side*63,3,'#ffcf96',2);
+      c.restore();return;
+    }
+    const punch=attack?.kind==='punch';
     c.save();c.translate(g.x,base-2);
-    const left=Math.max(-69,3-g.x),right=Math.min(69,W-3-g.x);
+    const left=Math.max(punch?(attack.dir>0?-12:-90):-69,3-g.x),right=Math.min(punch?(attack.dir>0?90:12):69,W-3-g.x);
     box(c,left,-4,right-left,4,'#431d236e');
     box(c,left,-2,right-left,2,'#ff8c6c');
     box(c,left+2,-4,(right-left-4)*charge,1.5,'#ffebbf');
@@ -4868,14 +5015,21 @@ button[data-lesson="active"] > .lesson-ring{
       const impact=e.type==='land'||e.type==='stun'||e.type==='smash'||e.type==='hit';
       if(impact&&age<.55){
         const dashHit=e.type==='stun'&&e.attack==='dash';
-        const count=dashHit?5:e.type==='stun'?13:7,seed=e.id||1;
+        const floorBreak=e.type==='smash'&&e.attack!=='head';
+        const count=floorBreak?12:dashHit?5:e.type==='stun'?13:7,seed=e.id||1;
         c.save();c.globalAlpha=1-age/.55;
         for(let j=0;j<count;j++){
           const a=Math.PI*(1.07+grain(seed*17+j)*.87);
           const speed=28+grain(seed*8+j+1)*118;
-          const x=e.x+Math.cos(a)*age*speed,y=e.y+Math.sin(a)*age*speed+age*age*134;
+          const across=floorBreak?breakHalfWidth*(2*(j+.5)/count-1):0;
+          const x=e.x+across+Math.cos(a)*age*speed,y=e.y+Math.sin(a)*age*speed+age*age*(floorBreak?310:134);
           c.save();c.translate(x,y);c.rotate(j+age*5);
-          box(c,-2,-1,2+grain(seed+j)*4,2+j%2,e.type==='hit'?'#ff8265':j%3?'#e8bc84':'#7e6653');c.restore();
+          if(floorBreak){
+            const size=.56+grain(seed+j)*.7;c.scale(size,size);
+            outline(c,'M-5-2L2-3 6 0 3 3-3 2Z','#98765c','#483e35',.8);
+            line(c,-4,-2,1,-2.6,'#eac18e',1.3);
+          }else box(c,-2,-1,2+grain(seed+j)*4,2+j%2,e.type==='hit'?'#ff8265':j%3?'#e8bc84':'#7e6653');
+          c.restore();
         }
         if(dashHit&&age<.16){
           c.translate(e.x,e.y);c.globalAlpha*=1-age/.16;
@@ -4951,10 +5105,8 @@ button[data-lesson="active"] > .lesson-ring{
       if(!frozen)meleeWarning(c,v,y);
       if(isResident(v.kind))ellipse(c,v.x,y,17,3,'#1f363a66');
       if(drawResident(c,v,y,poseTime)){
-        const swipe=v.swipe>0&&v.swipe<=.23&&v.kind!=='ironman'&&
-          !(v.kind==='thanos'&&s.events?.some(e=>e.type==='snap'&&e.floor===v.floor&&t-e.time<.32));
-        guardStatus(c,v,y,poseTime,target===v,swipe);
-        if(frozen)window.FloorEventArt?.frozen(c,v.x,y,t);
+        guardStatus(c,v,y-(v.lift||0),poseTime,target===v,v.swipe>0&&v.kind==='joker');
+        if(frozen)window.FloorEventArt?.frozen(c,v.x,y-(v.lift||0),t);
       }
     }
     const warp=s.warp;
@@ -5303,6 +5455,7 @@ button[data-lesson="active"] > .lesson-ring{
       rule:'命中同一目标四次即可击晕。小浣熊的背包可保护食物。'},
     descend:{buttons:['pad-down'],action:'按圈出的下键砸穿楼板，前往下一层。',keys:'按 ↓ 或 S 砸穿楼板，前往下一层。'},
     waitingCrate:{buttons:[],action:'请在落点等候。空投箱就位后，上键将亮起。',rule:'本次空投提供护盾，可抵挡一次攻击。'},
+    departingCrate:{buttons:[],action:'空投箱正在撤离，即将重新开始本层练习。',rule:''},
     finished:{buttons:[],action:'六层训练已全部完成。',rule:''}
   };
   const keyActions={ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'smash',KeyS:'smash',
@@ -5433,7 +5586,7 @@ button[data-lesson="active"] > .lesson-ring{
     $('companion-hud').hidden=!visible;
     if(!visible)return;
     const down=buddy.status==='down';
-    write('buddy-name',buddy.number===2?'第二只小浣熊':'小浣熊');
+    write('buddy-name','小浣熊');
     $('buddy-hearts').setAttribute('aria-label','小浣熊生命值 '+buddy.hp);
     [...$('buddy-hearts').children].forEach((heart,i)=>heart.classList.toggle('gone',i>=buddy.hp));
     $('buddy-rest').hidden=!down;
@@ -5446,7 +5599,7 @@ button[data-lesson="active"] > .lesson-ring{
     tart:{name:'草莓塔',result:'已食用草莓塔，最多恢复 14 点饱食度。',sound:'eat'},
     shield:{name:'护盾',result:'护盾已生效，可抵挡一次攻击。',sound:'portal'},
     doubleBeer:{name:'双倍扎啤药水',result:'扎啤获取量加倍，持续 12 秒。',sound:'beer'},
-    latiao:{name:'滚木辣条',result:'已获得滚木辣条。生命值耗尽时自动复活。',sound:'rescueLand'},
+    latiao:{name:'滚木辣条',result:'已获得滚木辣条，可自动复活一次。',sound:'rescueLand'},
     timeGem:{name:'时间宝石',result:'已获得时间宝石，遭遇房客时自动生效。',sound:'portal'}
   };
   function paintRewardIcon(canvas,kind){
@@ -5483,8 +5636,8 @@ button[data-lesson="active"] > .lesson-ring{
     if(e.kind==='crate'){
       const item=airDropRewards[e.reward];
       paintRewardIcon($('crate-icon'),e.reward);
-      hint=e.ready?'起跳接取补给箱。':'雷神空投正在降落。';
-      if(!active)hint=e.status==='won'?item.result:'未能接取补给箱。';
+      hint=e.phase==='departing'?'补给箱正在飞离。':e.ready?'起跳接取补给箱。':'雷神空投正在降落。';
+      if(!active)hint=e.status==='won'?item.result:'补给箱已飞离。';
       if(e.reward==='timeGem'&&e.status==='won'&&!s.timeGemReady&&s.freezeUntil>s.time)hint='时间宝石已生效，本层房客已被冻结。';
     }else if(e.kind==='protect'){
       const dish=meals[e.foodKind]||'食物',who=diners[e.guestKind]||'房客';
@@ -5516,7 +5669,8 @@ button[data-lesson="active"] > .lesson-ring{
     $('digest-status').hidden=!(digestLeft>0);
     $('foodbar').parentElement.classList.toggle('digesting',digestLeft>0);
     if(digestLeft>0)write('digest-clock',digestLeft+' 秒');
-    $('hearts').setAttribute('aria-label','生命值 '+hp+' / '+p.maxHp);
+    $('hearts').setAttribute('aria-label','MJ 生命值 '+hp+' / '+p.maxHp);
+    write('hp-value',hp+'/'+p.maxHp);
     [...$('hearts').children].forEach((h,i)=>{
       h.classList.toggle('gone',i>=hp);
       h.classList.toggle('half',hp-i===.5);
@@ -5573,6 +5727,10 @@ button[data-lesson="active"] > .lesson-ring{
     const room=s.guards.filter(g=>g.floor===s.player.floor&&g.stun<=0);
     const frozen=s.freezeFloor===s.player.floor&&s.freezeUntil>s.time;
     if(!frozen&&room.some(g=>g.mark))return ['snap','灭霸已举起手套。击晕灭霸可阻止响指。'];
+    const strike=frozen?null:room.find(g=>g.strike&&g.windup>0)?.strike;
+    if(strike?.kind==='punch')return ['punch','灭霸准备出拳，拉开距离或起跳躲避。'];
+    if(strike?.kind==='slam')return ['slam','浩克即将砸地，请移出落点或在落地前起跳。'];
+    if(strike?.kind==='spell')return ['spell','奇异大专正在施法，法球接近时可起跳躲避。'];
     if(room.some(g=>g.portal))return ['portal','起跳可截取食物，击晕奇异大专可中断传送。'];
     if(room.some(g=>g.sauce))return ['sauce','小丑正准备浇酱。击晕小丑可保全食物。'];
     if(!frozen&&room.some(g=>g.charge))return ['cannon','钢铁侠掌心闪光时，准备起跳躲避能量弹。'];
@@ -5612,7 +5770,7 @@ button[data-lesson="active"] > .lesson-ring{
         if(e.type==='hungerHit'){sound('hit');notice('饥饿持续，生命值减少半格。','hit',6,1.5);}
         if(e.type==='buddyJoin'){
           sound('buddyJoin');
-          notice(e.buddyNumber===2?'第二只小浣熊已加入队伍，背包为空。':'小浣熊已加入队伍。命中同一目标四次可将其击晕。','result',6,2);
+          notice('小浣熊已加入队伍。命中同一目标四次可将其击晕。','result',6,2);
         }
         if(e.type==='buddyFire'&&visible)sound('buddyFire');
         if(e.type==='buddyHurt'){sound('hit');notice('小浣熊受伤，生命值减少 1 点。','hit',6);}
@@ -5676,6 +5834,7 @@ button[data-lesson="active"] > .lesson-ring{
   }
   const specialSounds=new Set(['portal','portalLost','sauceSpoil','cannonFire','snap']);
   const encounterResults={
+    digest:'法球命中，消化速度在 5 秒内加倍。',
     portalCatch:'已截获并食用传送中的食物。',portalBreak:'传送已中断。接触掉落的食物可将其送回餐台。',portalLost:'传送门已关闭，食物已传离本层。',
     sauceSpoil:'小丑已将食物变为黑巧酱糊糊。',sauceBreak:'酱壶已打翻。接触掉落的食物可将其送回餐台。'
   };
@@ -5693,6 +5852,7 @@ button[data-lesson="active"] > .lesson-ring{
       case 'pickup': return Math.sign(window.BeerCurrency.roomMugs(s,p.floor)[0].x-p.x)||p.dir;
       case 'recruit': return Math.sign(s.companion.x-p.x)||p.dir;
       case 'crate': {
+        if(s.floorEvent.phase==='departing')return 0;
         const dx=s.floorEvent.targetX-p.x;
         return Math.abs(dx)>27?Math.sign(dx):0;
       }
@@ -5706,7 +5866,9 @@ button[data-lesson="active"] > .lesson-ring{
     const stage=completionUntil?'finished':s.practiceStage;
     const card=$('run-tutorial');
     const dir=trainingDirection(stage);
-    const hint=stage==='crate'&&!dir&&!s.floorEvent.ready?'waitingCrate':stage;
+    let hint=stage;
+    if(stage==='crate' && !dir && !s.floorEvent.ready)
+      hint=s.floorEvent.phase==='departing'?'departingCrate':'waitingCrate';
     const step=practiceInstructions[hint];
     if(!step)return;
     const guide=hint+':'+dir;
@@ -5812,10 +5974,11 @@ button[data-lesson="active"] > .lesson-ring{
     $('feedback').hidden=true;
   }
   function enterRun(){
-    const hearts=Array.from({length:s.player.maxHp},()=>{const heart=document.createElement('i');heart.textContent='♥';return heart});
+    const icon=$('heart-slot').content.firstElementChild;
+    const hearts=Array.from({length:s.player.maxHp},()=>icon.cloneNode(true));
     $('hearts').replaceChildren(...hearts);
     $('foodbar').setAttribute('aria-valuemax',String(s.player.maxFull));
-    setMode(document.hidden?'paused':'play');resize();hud();render(0);
+    setMode(document.hidden||windowBlurred?'paused':'play');resize();hud();render(0);
   }
   function beginPractice(origin){
     tutorialOrigin=origin;
@@ -5879,7 +6042,10 @@ button[data-lesson="active"] > .lesson-ring{
     if(mode==='play')hud();
   }
   function finish(){
-    $('outcome').textContent=s.over==='hunger'?'因持续饥饿，生命值已耗尽。':'生命值已耗尽。';
+    const end=s.events.find(e=>e.type==='end');
+    const cause=s.over==='hunger'?'持续饥饿':end?.source==='cannon'?'被钢铁侠的能量弹击中':
+      '受到'+(diners[end?.source]||'房客')+'攻击';
+    $('outcome').textContent=cause+'，MJ 生命值降至 '+s.player.hp+'/'+s.player.maxHp+'。';
     $('tally').textContent='本局最深楼层 '+(s.maxFloor+1)+'　·　进食 '+s.eaten+' 份　·　成功护送 '+s.protectedStops+' 次　·　获得扎啤 '+s.beer.collected+' 杯';
     setMode('over');
   }
@@ -6083,7 +6249,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(action){e.preventDefault();if(!e.repeat){act(action);syncMusic()}}
   });
   document.addEventListener('keyup',e=>{if(directionKeys[e.code])releaseDirection(e.code)});
-  window.addEventListener('blur',()=>{windowBlurred=true;clearMovement();syncMusic()});
+  window.addEventListener('blur',()=>{windowBlurred=true;pause();syncMusic()});
   window.addEventListener('focus',()=>{windowBlurred=false;syncMusic()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();syncMusic()}});
   window.addEventListener('pagehide',()=>{pause();window.GameplayMusic.pause()});
