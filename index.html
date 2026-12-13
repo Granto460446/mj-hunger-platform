@@ -122,6 +122,12 @@ button[data-lesson="active"] > .lesson-ring{
 .boss-meter i{grid-row:2;grid-column:1/-1;height:5px;background:#4d5552;border-radius:2px;overflow:hidden}
 .boss-meter i::before{content:'';display:block;background:var(--accent);width:var(--hp,100%);height:100%;transition:width .12s linear}
 .boss-meter small{grid-column:3;grid-row:1;font-variant-numeric:tabular-nums;font-size:11px}
+#adventure-rank{--ink:#dec7ff;display:flex;align-items:center;gap:7px;margin-top:2px;padding:4px 8px;background:#202336f7;border-left:3px solid var(--ink);color:var(--ink);font-size:12px;line-height:1.2;white-space:nowrap}
+#adventure-rank[data-unlocked="true"]{--ink:#ffd374;background:#352924fa}
+#adventure-level{color:#fff4df;font-variant-numeric:tabular-nums}
+#adventure-rank i{position:relative;flex:1;height:4px;margin:0 4px 0 0;background:#ffffff38}
+#adventure-rank i::before{content:"";display:block;width:var(--level);height:100%;background:var(--ink)}
+#adventure-rank i::after{content:"";position:absolute;left:var(--level);top:50%;width:7px;height:7px;background:var(--ink);transform:translate(-50%,-50%) rotate(45deg)}
 #boss-instruction{width:fit-content;max-width:100%;margin:2px 0 0;padding:2px 6px;background:#17272bef;color:#f1ebd9;font-size:12px;line-height:1.35}
 #floor-event-title{color:var(--event-color);font-size:14px;line-height:1.2}
 #floor-event-hint{font-size:12px}
@@ -874,6 +880,12 @@ button[data-lesson="active"] > .lesson-ring{
       <canvas id="world" role="img" aria-label="按住十字键的左键或右键移动，松开即停。按上键起跳，按下键砸楼。启用冲刺技能后，按左键或右键向相应方向冲撞。攻击键自动瞄准同层房客，近身时挥动大红肠。键盘可使用方向键或 WASD 控制角色，按 J 攻击，按 Shift 启用冲刺。"></canvas>
       <div id="boss-panel" aria-label="首领状态" hidden>
         <div id="boss-health" role="group" aria-label="选择攻击目标"></div>
+        <div id="adventure-rank" hidden>
+          <b>灭霸 · 原神</b>
+          <span id="adventure-level"></span>
+          <i aria-hidden="true"></i>
+          <strong id="snap-status"></strong>
+        </div>
         <p id="boss-instruction"></p>
       </div>
       <div id="floor-event" hidden>
@@ -1836,6 +1848,7 @@ button[data-lesson="active"] > .lesson-ring{
   const runtime=typeof window==='undefined'?globalThis:window;
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   const toZero=v=>Math.max(0,v);
+  const adventureCap=60, trainingSeconds=6;
   const isBossFloor=f=>Number.isInteger(f)&&f>=9&&(f+1)%10===0;
   const kind=f=>isBossFloor(f)?((f+1)%20===0?'strange':'duo'):null;
   function ground(f){
@@ -1862,6 +1875,7 @@ button[data-lesson="active"] > .lesson-ring{
         const hp={thanos:36,hulk:42,strange:48}[name];
         const x=name==='thanos'?102:name==='hulk'?314:264;
         Object.assign(g,{x,homeX:x,facing:x<210?1:-1,boss:true,bossHp:hp,bossMaxHp:hp,bossDown:false});
+        if(name==='thanos')Object.assign(g,{gaming:true,gameLevel:1,trainingTime:0,firstSnapPending:false});
         return g;
       });
       s.bossRooms.set(floor,{floor,kind:type,status:'active',members,action:null,shots:[],
@@ -1878,12 +1892,20 @@ button[data-lesson="active"] > .lesson-ring{
   };
   function nextAttack(s,room){
     const sequence=cycles[room.kind];
+    const tray=s.routeTray,hasFood=tray?.serving&&tray.floor===room.floor&&tray.foods.length>0;
+    const thanos=room.members[0];
+    // Keep the first snap for a real meal. Never replace a warning already in progress.
+    if(thanos.firstSnapPending&&!thanos.bossDown&&hasFood&&thanos.gameLevel===adventureCap){
+      thanos.firstSnapPending=false;
+      room.turn=sequence.findIndex(([,kind])=>kind==='snap')+1;
+      return {caster:thanos,kind:'snap'};
+    }
     for(let n=0;n<sequence.length;n++){
       const [name,kind]=sequence[room.turn++%sequence.length];
       const caster=room.members.find(g=>g.kind===name&&!g.bossDown);
-      if(!caster)continue;
-      const tray=s.routeTray;
-      if((kind==='feast'||kind==='snap')&&(!tray?.serving||tray.floor!==room.floor||!tray.foods.length))continue;
+      if(!caster||caster.gaming)continue;
+      if(kind==='snap'&&caster.gameLevel!==adventureCap)continue;
+      if((kind==='feast'||kind==='snap')&&!hasFood)continue;
       return {caster,kind};
     }
     return null;
@@ -1912,8 +1934,16 @@ button[data-lesson="active"] > .lesson-ring{
     if (!hulk.bossDown && (a?.casterId!==hulk.id || !['slam','feast'].includes(a.kind))) {
       walkTo(hulk,frontLineX(p.x,thanos),39,dt);
     }
-    // Thanos holds his own alcove while Hulk advances, briefly leaving it to eat.
-    if (!thanos.bossDown && a?.casterId!==thanos.id) {
+    // Only active combat time counts. Spawning a floor ahead and freezing the room grant no XP.
+    if (!thanos.bossDown && thanos.gaming) {
+      thanos.trainingTime+=dt;
+      const progress=clamp(thanos.trainingTime/trainingSeconds,0,1);
+      thanos.gameLevel=1+Math.floor(progress*(adventureCap-1)+1e-8);
+      if(thanos.gameLevel===adventureCap){
+        thanos.gaming=false;
+        thanos.firstSnapPending=true;
+      }
+    } else if (!thanos.bossDown && a?.casterId!==thanos.id) {
       const back=p.x<thanos.homeX+52 ? 70 : thanos.homeX;
       walkTo(thanos,back,30,dt);
     }
@@ -1955,6 +1985,7 @@ button[data-lesson="active"] > .lesson-ring{
     }
     if(g.bossHp>0)return true;
     g.bossDown=true;g.lift=0;g.walking=false;g.stride=0;
+    if(g.kind==='thanos'){g.gaming=false;g.firstSnapPending=false;}
     if(room.selectedId===g.id)room.selectedId=room.members.find(member=>!member.bossDown)?.id??null;
     note(s,'bossDefeated',g.x,ground(g.floor)-45,{floor:g.floor,residentId:g.id,guestKind:g.kind,attack});
     if(room.action?.casterId===g.id){room.action=null;room.nextAt=s.time+1.4;}
@@ -1991,6 +2022,7 @@ button[data-lesson="active"] > .lesson-ring{
       return;
     }
     if(a.kind==='snap'||a.kind==='feast'){
+      if(a.kind==='snap'&&caster.gameLevel!==adventureCap)return;
       const tray=s.routeTray;
       if(!tray?.serving||tray.floor!==room.floor||!tray.foods.length)return;
       const amount=a.kind==='snap'?Math.ceil(tray.foods.length/2):1;
@@ -2067,7 +2099,7 @@ button[data-lesson="active"] > .lesson-ring{
     }
     if(s.time>=a.endsAt){room.action=null;room.nextAt=s.time+1.1;}
   }
-  runtime.BossRooms={ground,floorAtY,kind,isBossFloor,spawn,locked,hit,tick,goldHeartPosition};
+  runtime.BossRooms={ground,floorAtY,kind,isBossFloor,spawn,locked,hit,tick,goldHeartPosition,adventureCap,trainingSeconds};
 })();
 </script>
 <script>/* MJ 饥饿站台. All positions are world pixels. Times are seconds. */
@@ -2124,7 +2156,9 @@ button[data-lesson="active"] > .lesson-ring{
   }
 
   // The renderer and all guard interactions use this same world-space view.
-  const cameraTarget = (floor, height) => Math.max(-50, ground(floor) - clamp(height * 0.34, 96, 228));
+  // Leave the duo's rank strip, warnings and airborne silhouettes separate on short screens.
+  const cameraTarget = (floor, height) => Math.max(-50, ground(floor) -
+    (runtime.BossRooms?.kind(floor)==='duo'?clamp(height*.40,294,310):clamp(height*.34,96,228)));
   function warpCameraTop(w, height) {
     return mix(cameraTarget(w.fromFloor,height) + w.cameraOffset,
       cameraTarget(w.toFloor,height), w.pan);
@@ -3332,6 +3366,14 @@ button[data-lesson="active"] > .lesson-ring{
     positionTray(s.route,s.time);
   }
 
+  // In a locked duo arena only, the approaching table must arrive in time for the snap.
+  // Advance its own clock, retaining every intervening stop and all existing theft checks.
+  function duoExpress(s) {
+    const room=s.bossRoom;
+    return !s.warp && room?.kind==='duo' && room.status==='active' &&
+      room.floor===s.player.floor && s.route.floor<room.floor;
+  }
+
   function checkDock(s) {
     const route=s.route,floor=route.floor;
     if (route.serving && runtime.BossRooms?.isBossFloor(floor)) {
@@ -3360,7 +3402,8 @@ button[data-lesson="active"] > .lesson-ring{
     }
     if (decision) {
       if (s.escort?.phase!=='lastCall') {
-        s.escort={floor,phase:'lastCall',until:s.time+LAST_CALL,lastWave:decision.lastWave,taken:0,servedIds:new Set()};
+        const quickStop=duoExpress(s)&&!s.guards.some(g=>g.floor===floor&&isGuardVisible(s,g));
+        s.escort={floor,phase:'lastCall',until:s.time+(quickStop ? .85 : LAST_CALL),lastWave:decision.lastWave,taken:0,servedIds:new Set()};
       }
       if (s.time+1e-9>=s.escort.until) releaseStop(s,'skip');
     } else if (!s.escort) {
@@ -3372,7 +3415,7 @@ button[data-lesson="active"] > .lesson-ring{
     checkDock(s);
     if (s.escort || s.bossDockFloor===s.route.floor) return;
     const {floor,serving}=s.route;
-    s.route.elapsed+=dt;
+    s.route.elapsed+=dt*(duoExpress(s)?4:1);
     positionTray(s.route,s.time);
     if (s.route.serving && (!serving || s.route.floor!==floor)) checkDock(s);
   }
@@ -3919,7 +3962,83 @@ button[data-lesson="active"] > .lesson-ring{
     if(cast)rune(c,hx+7,hy,6+10*build,build*2.6);
     c.restore();
   }
-  function titan(c,g,time,walk){
+  function titanHead(c,stunned,glow=0){
+    shape(c,'M-13-3Q-13-13-3-14Q8-16 14-8L14 1 11 10 5 15-5 14-11 10-13 3Z','#a378ae',ink,2);
+    shape(c,'M-12-7Q-8-14 1-13L7-12Q0-12-3-8Z','#cca0c7',null);
+    shape(c,'M-11 4Q-5 8 0 6L6 5 11 2 10 9 4 14-5 12Z','#896092',null);
+    if(glow){
+      c.save();c.globalAlpha*=glow;
+      shape(c,'M-12-1Q1 6 13-2L10 9 5 14-5 13-10 9Z','#62e4ff',null);
+      line(c,[-10,8,-5,13,4,14,10,9],'#bcffff',2.6);
+      c.restore();
+    }
+    line(c,[-7,-3,-2,-1,0,-1],'#4c3e57',2);line(c,[5,-1,10,-4],'#4c3e57',2);
+    if(glow){
+      line(c,[-5,0,-1,1],'#c4ffff',1.9);line(c,[6,1,9,0],'#c4ffff',1.9);
+      for(const x of [-2,7])oval(c,x,1.5,.9,1.2,ink);
+    }else if(!stunned){line(c,[-4,0,-1,0],'#f4d7bd',1);line(c,[6,-1,8,-2],'#f4d7bd',1);}
+    line(c,[3,-1,2,2,4,3,6,2],'#6e537d',1.05);
+    line(c,[-10,1,-8,3,-5,3],'#b78eb6',.9);
+    line(c,[-2,5,2,4,7,4],'#60465e',1.25);
+    for(let i=0;i<5;i++)line(c,[-6+i*3,7,-5+i*2.7,10.3+(i===2?1:0)],'#654c72',.95);
+  }
+  function seatedTitan(c,g,time,dir){
+    // Keep the chair and boots planted while the shoulders, screen and thumbs move.
+    const bob=Math.sin(time*3.4)*.6,tilt=Math.sin(time*5)*.045;
+    const glow=.36+.1*Math.sin(time*7)+.04*Math.cos(time*13);
+    shape(c,'M-21-10L-26-53Q-26-66-16-67L16-67Q26-66 26-53L21-10Z','#744052',ink,2);
+    shape(c,'M-19-31L-22-55Q-22-62-14-62H14Q22-62 22-55L19-31Z','#422e49','#e3ac57',1.6);
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      shape(c,'M18-13H25L24-1H20Z','#92613d');
+      shape(c,'M17-32H28V-13Q28-10 24-10H15Z','#904958');
+      line(c,[27,-15,27,-28,22,-28],'#f2bd68',1.7);
+      c.restore();
+    }
+    shape(c,'M-20-22H20L17-9H-17Z','#563547');
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      shape(c,'M1-20L12-25Q21-25 20-15L17-4H7L6-12 1-14Z','#5b6077',ink,1.9);
+      shape(c,'M6-15L12-17 19-14 17-7H7Z','#b18546');
+      line(c,[8,-13,13,-14,17,-12],'#ffe09a',1.6);
+      shape(c,'M7-8L17-9 18-6Q24-6 23-1H6Z','#353849');
+      line(c,[8,-3,21,-3],'#91816b',1.35);
+      c.restore();
+    }
+    c.save();c.translate(0,bob);
+    shape(c,'M-18-22L-22-42Q-19-48-9-48H10Q20-48 22-42L18-22Z','#42475d');
+    shape(c,'M-23-38L-20-44-11-48 0-40 11-48 20-44 23-38 12-40 0-33-12-40Z','#cd984c');
+    line(c,[-20,-42,-13,-45,0,-38,13,-45,20,-42],'#ffe7a6',1.6);
+    for(const side of [-1,1])arm(c,side*19,-36,side*23,-27,side*16,-24,'#845393','#c18aca',7);
+    c.save();c.translate(-1,-53+bob*.5);c.rotate(tilt);titanHead(c,false,glow);c.restore();
+    c.translate(0,-28-bob*.4);c.rotate(-tilt*1.4);
+    shape(c,'M-17-7L-10-14 11-14 17-7Z','#82ecfd44',null);
+    shape(c,'M-15-10H15Q19-10 19-6V6Q19 10 15 10H-15Q-19 10-19 6V-6Q-19-10-15-10Z','#152434','#82edff',1.1);
+    c.save();c.scale(dir,1); // Keep the title legible when the player crosses sides.
+    shape(c,'M-16-7H16V7H-16Z','#2a72b5',null);
+    shape(c,'M-16 2L-9-5-4 0 7-3 12 0 16-4V7H-16Z','#72d9db',null);
+    shape(c,'M-16 4L-6 1 1 4 12 1 16 4V7H-16Z','#34867d',null);
+    c.font='900 10px "Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.strokeStyle='#142f5b';c.lineWidth=2.2;c.strokeText('原神',0,.8);
+    c.fillStyle='#fffcec';c.fillText('原神',0,.8);
+    c.restore();
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      const tap=Math.max(0,Math.sin(time*(side>0?14:10)+side)),gold=side>0;
+      const skin=gold?'#d6a149':'#a46fb3',light=gold?'#ffdf86':'#d4a1da';
+      shape(c,'M21-3Q25-1 23 4L20 8 14 9Q10 8 13 5L17 3 18-2Z',skin);
+      line(c,[16,7,20,5],light,1.2);
+      if(gold)oval(c,20,2,1.9,1.9,'#79ebe4','#8d6636');
+      c.translate(18,-1);c.rotate(.45-tap*.78);
+      shape(c,'M3 2Q4-1 1-3L-4-4Q-8-3-5 1L-1 3Z',skin,ink,1.25);
+      line(c,[-4,-2,0,-1],light,1.65);
+      if(tap>.78)line(c,[-6,-4,-8,-6],'#fffbc5',1.4);
+      c.restore();
+    }
+    c.restore();
+  }
+  function titan(c,g,time,walk,dir){
+    if(g.gaming&&!g.bossDown&&!g.stun&&!g.mark&&!g.strike&&!g.held&&!(g.swipe>0))return seatedTitan(c,g,time,dir);
     const stunned=g.stun>0,meal=mealPose(g),sway=stunned?1.5:Math.sin(time*2+g.floor)*.46+walk.rise*.92;
     const wind=!stunned&&!!g.mark;
     const punch=g.strike?.kind==='punch',thrust=g.lastStrike==='punch'&&g.swipe>0;
@@ -3969,15 +4088,7 @@ button[data-lesson="active"] > .lesson-ring{
     for(const [dx,dy,color] of [[-4,-5,'#d75552'],[0,-7,'#72aee4'],[4,-7,'#c68ae1'],[6,-3,'#efaa4e'],[2,0,'#8dd07b'],[-3,1,'#f1d673']])oval(c,dx,dy,1.3,1.5,color,'#755332');
     c.restore();
     c.save();c.translate(1,-57);if(stunned)c.rotate(.12);
-    shape(c,'M-13-3Q-13-13-3-14Q8-16 14-8L14 1 11 10 5 15-5 14-11 10-13 3Z','#a378ae',ink,2);
-    shape(c,'M-12-7Q-8-14 1-13L7-12Q0-12-3-8Z','#cca0c7',null);
-    shape(c,'M-11 4Q-5 8 0 6L6 5 11 2 10 9 4 14-5 12Z','#896092',null);
-    line(c,[-7,-3,-2,-1,0,-1],'#4c3e57',2);line(c,[5,-1,10,-4],'#4c3e57',2);
-    if(!stunned){line(c,[-4,0,-1,0],'#f4d7bd',1);line(c,[6,-1,8,-2],'#f4d7bd',1);}
-    line(c,[3,-1,2,2,4,3,6,2],'#6e537d',1.05);
-    line(c,[-10,1,-8,3,-5,3],'#b78eb6',.9);
-    line(c,[-2,5,2,4,7,4],'#60465e',1.25);
-    for(let i=0;i<5;i++)line(c,[-6+i*3,7,-5+i*2.7,10.3+(i===2?1:0)],'#654c72',.95);
+    titanHead(c,stunned);
     c.restore();held(c,g,(wind||punch||thrust)&&meal?{x:rearX,y:rearY}:meal);c.restore();
   }
   function sauceBottle(c,x,y,angle,squeeze){
@@ -4402,7 +4513,7 @@ button[data-lesson="active"] > .lesson-ring{
     if(g.kind==='strange')doctor(c,g,time,walk);
     else if(g.kind==='captain')captain(c,g,time,walk);
     else if(g.kind==='thor')thor(c,g,time,walk);
-    else if(g.kind==='thanos')titan(c,g,time,walk);
+    else if(g.kind==='thanos')titan(c,g,time,walk,dir);
     else if(g.kind==='joker')joker(c,g,time,dir,walk);
     else if(g.kind==='ironman')ironman(c,g,time);
     else rocket(c,g,time,walk);
@@ -6746,7 +6857,7 @@ button[data-lesson="active"] > .lesson-ring{
     beam:'力量光束贴地扫过，接近时起跳。',
     bolts:'两发能量弹先后袭来，逐发起跳躲避。',
     feast:'首领正在取餐。近战、踩击或冲撞可打断。',
-    snap:'灭霸准备打响指。近战、踩击或冲撞可保住食物。',
+    snap:'响指将移除一半食物。近战、踩击或冲撞可打断。',
     digest:'消化法球贴地飞行，起跳可避开。',
     portal:'脚下的传送门即将开启，请移出光圈。',
     sigils:'两道符印即将同时爆发，请移至标记以外。'
@@ -6782,8 +6893,20 @@ button[data-lesson="active"] > .lesson-ring{
         meter.setAttribute('aria-label',diners[g.kind]+'，'+(g.bossDown?'已击败':'生命值 '+value+'，选择目标'));
       }
     });
-    write('boss-instruction',bossWarnings[room.action?.kind||room.shots[0]?.kind]||
-      (room.kind==='duo'?'点按血条切换目标。击败两名首领后，铁地板解锁。':'击败奇异大专后，铁地板解锁。'));
+    const thanos=room.kind==='duo'?room.members[0]:null,rank=$('adventure-rank');
+    rank.hidden=!thanos||thanos.bossDown;
+    if(!rank.hidden&&rank.dataset.level!==String(thanos.gameLevel)){
+      const level=thanos.gameLevel,cap=window.BossRooms.adventureCap;
+      rank.dataset.level=String(level);
+      rank.dataset.unlocked=String(level===cap);
+      rank.style.setProperty('--level',(100*level/cap)+'%');
+      write('adventure-level','Lv. '+level+' / '+cap);
+      write('snap-status',level===cap?'响指已解锁':'响指未解锁');
+    }
+    const a=room.action,warning=a?.kind==='snap'&&a.fired?null:a?.kind||room.shots[0]?.kind;
+    const hint=thanos?.gaming?'达到 60 级后可发动响指。点按血条锁定目标。':
+      (thanos?'点按血条切换目标。击败两名首领后，铁地板解锁。':'击败奇异大专后，铁地板解锁。');
+    write('boss-instruction',bossWarnings[warning]||hint);
   }
   function selectBoss(g){
     if(!g||!window.PlatformCombat.selectBoss(s,g.id))return;
@@ -6954,6 +7077,9 @@ button[data-lesson="active"] > .lesson-ring{
     if(main&&s.bossDockFloor===main.floor&&window.BossRooms.locked(s,main.floor)){
       write('delivery-label','第 '+(main.floor+1)+' 层停靠');
       write('countdown',s.player.floor===main.floor?'首领战 · '+main.foods.length+' 份':'等待击败首领');
+    }else if(s.bossRoom?.kind==='duo'&&s.bossRoom.status==='active'&&main?.floor<s.player.floor){
+      write('delivery-label','餐台加速下行');
+      write('countdown','第 '+(main.floor+1)+' 层');
     }else if(escort?.phase==='guard'){
       const awake=s.guards.filter(g=>g.floor===escort.floor&&g.stun<=0).length;
       write('delivery-label','第 '+(escort.floor+1)+' 层护餐');
